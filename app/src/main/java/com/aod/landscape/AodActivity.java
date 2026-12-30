@@ -139,11 +139,6 @@ public class AodActivity extends Activity {
         restartTicker();
         handler.removeCallbacks(burnIn);
         handler.postDelayed(burnIn, 60000);
-        proximity.start(near -> {
-            handler.removeCallbacks(blank);
-            if (near) handler.postDelayed(blank, 1500);
-            else setCovered(false);
-        }, handler);
     }
 
     @Override

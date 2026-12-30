@@ -30,7 +30,6 @@ public class AodService extends Service {
     private static final int ID_TRIGGER = 1002;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private Proximity proximity;
     private boolean receiverRegistered;
     private long lastScreenOffTime;
 
@@ -45,12 +44,6 @@ public class AodService extends Service {
         showTriggerNotification();
     };
     private final Runnable launchWhenClear = this::checkPocketThenLaunch;
-    /** Used when the proximity sensor gives no reading in time. */
-    private final Runnable sensorTimeout = () -> {
-        proximity.stop();
-        launchAod();
-    };
-
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -90,7 +83,6 @@ public class AodService extends Service {
     public void onCreate() {
         super.onCreate();
         EventLog.add(this, "service started");
-        proximity = new Proximity(this);
         createChannels();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
@@ -188,19 +180,10 @@ public class AodService extends Service {
 
     private void cancelPendingLaunch() {
         handler.removeCallbacks(launchWhenClear);
-        handler.removeCallbacks(sensorTimeout);
-        proximity.stop();
     }
 
     private void checkPocketThenLaunch() {
-        boolean listening = proximity.start(covered -> {
-            handler.removeCallbacks(sensorTimeout);
-            proximity.stop();
-            if (!covered) launchAod();
-            else EventLog.add(this, "skipped: proximity sensor covered");
-        }, handler);
-        if (listening) handler.postDelayed(sensorTimeout, 600);
-        else launchAod();
+        launchAod();
     }
 
     private boolean isCharging() {
@@ -217,7 +200,6 @@ public class AodService extends Service {
             showTriggerNotification();
             return;
         }
-        wakeScreen();
         try {
             startActivity(new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
@@ -227,19 +209,6 @@ public class AodService extends Service {
         // Some phones drop a background launch without an error, so check and try another way.
         handler.removeCallbacks(checkLaunched);
         handler.postDelayed(checkLaunched, 1200);
-    }
-
-    /** Turn the display on ourselves; some phones ignore the activity's own request. */
-    @SuppressWarnings("deprecation")
-    private void wakeScreen() {
-        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-        if (pm == null) return;
-        try {
-            pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
-                    "aod:wake").acquire(3000);
-        } catch (RuntimeException e) {
-            EventLog.add(this, "could not wake screen: " + e.getClass().getSimpleName());
-        }
     }
 
     private void createChannels() {
