@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AOD Landscape</string>
+    <string name="tile_label">AOD Landscape</string>
+    <string name="notif_channel_name">AOD Background Service</string>
+    <string name="notif_channel_desc">Keeps landscape Always-On Display ready when you lock your screen.</string>
+    <string name="notif_fullscreen_channel_name">AOD Display Trigger</string>
+    <string name="notif_fullscreen_channel_desc">Opens the landscape Always-On Display over the lock screen.</string>
+    <string name="notif_title">AOD Landscape Active</string>
+    <string name="notif_text">Ready to show landscape clock when screen turns off</string>
+    <string name="action_open_aod">Open AOD</string>
+    <string name="action_turn_off">Turn Off</string>
+</resources>

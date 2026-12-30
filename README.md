@@ -1,0 +1,45 @@
+# AOD Landscape
+
+A lightweight Android Always-On Display (AOD) app designed specifically for **landscape mode**, featuring quick on/off switches everywhere.
+
+## Download
+
+Download the latest signed APK (`aod-landscape.apk`) from the [Releases](https://github.com/abdallahashraf412/aod-landscape/releases/latest) page.
+
+- **Package:** `com.aod.landscape`
+- **Minimum Android:** 8.0 (API 26)
+- **Target Android:** 15 (API 35)
+- **Size:** ~58 KB
+
+## Ways to Open / Close AOD
+
+1. **Main App Switch** — Toggle **Enable AOD Landscape** on or off to arm automatic landscape AOD when your screen turns off, or tap **Open AOD Landscape Now**.
+2. **In-AOD Switch** — Tap anywhere on the clock screen to reveal the floating control pill with an **AOD on/off switch**, brightness slider, orientation button, settings shortcut, and close (`X`) button. Double-tap to close immediately.
+3. **Quick Settings Tile** — Add **AOD Landscape** to your Android Quick Settings shade to toggle it on or off from anywhere.
+4. **Notification Actions** — Silent foreground notification with **Open AOD** and **Turn Off** buttons.
+
+## Features
+
+- True `#000000` OLED black fullscreen landscape display (`Auto`, `Left`, `Right`)
+- Lock screen display support (`setShowWhenLocked` / `setTurnScreenOn`) and edge-to-edge cutout support
+- OLED burn-in protection (gentle minute-by-minute position shift)
+- 12-hour / 24-hour clock, optional seconds, day & date, custom battery indicator with charging state
+- 6 accent colors, brightness dimming down to 5% (with software dim veil below 30%)
+- **Only while charging** option (StandBy / bedside clock mode)
+- Automatic restore after reboot
+
+## Permissions
+
+- **Display over other apps** *(optional, recommended on Android 10+)* — Instant auto-open when screen locks (falls back to a full-screen notification trigger otherwise).
+- **Notifications** *(Android 13+)* — Shows the silent Open / Turn Off switch notification.
+
+## Building from Source
+
+Requires JDK 11+ and Android SDK (`build-tools;35.0.0`, `platforms;android-35`).
+
+```bash
+chmod +x build.sh
+./build.sh
+```
+
+Output: `build/aod-landscape.apk`

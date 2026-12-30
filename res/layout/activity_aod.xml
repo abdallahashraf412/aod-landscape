@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/aodRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oled_black"
+    android:keepScreenOn="true"
+    android:clickable="true"
+    android:focusable="true">
+
+    <!-- Burn-in protected clock container -->
+    <LinearLayout
+        android:id="@+id/clockContainer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:gravity="center">
+
+        <TextView
+            android:id="@+id/tvDate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="WEDNESDAY · DECEMBER 30"
+            android:textSize="16sp"
+            android:letterSpacing="0.22"
+            android:fontFamily="sans-serif-medium"
+            android:textColor="#CCFFFFFF"
+            android:layout_marginBottom="10dp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="bottom">
+
+            <TextView
+                android:id="@+id/tvTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="12:30"
+                android:textSize="136sp"
+                android:fontFamily="sans-serif-thin"
+                android:fontFeatureSettings="tnum"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.03"
+                android:textColor="@color/accent_default" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginStart="12dp"
+                android:layout_marginBottom="20dp">
+
+                <TextView
+                    android:id="@+id/tvAmPm"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PM"
+                    android:textSize="22sp"
+                    android:letterSpacing="0.1"
+                    android:fontFamily="sans-serif-light"
+                    android:textColor="#AAFFFFFF" />
+
+                <TextView
+                    android:id="@+id/tvSeconds"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="45"
+                    android:textSize="40sp"
+                    android:fontFamily="sans-serif-thin"
+                    android:fontFeatureSettings="tnum"
+                    android:includeFontPadding="false"
+                    android:textColor="#AAFFFFFF"
+                    android:layout_marginTop="2dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View
+            android:id="@+id/accentBar"
+            android:layout_width="64dp"
+            android:layout_height="2dp"
+            android:background="@color/accent_default"
+            android:alpha="0.55"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp" />
+
+        <LinearLayout
+            android:id="@+id/batteryRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.aod.landscape.BatteryView
+                android:id="@+id/batteryView"
+                android:layout_width="34dp"
+                android:layout_height="17dp"
+                android:layout_marginEnd="10dp" />
+
+            <TextView
+                android:id="@+id/tvBattery"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="85%"
+                android:textSize="17sp"
+                android:fontFamily="sans-serif-light"
+                android:fontFeatureSettings="tnum"
+                android:letterSpacing="0.06"
+                android:textColor="#CCFFFFFF" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Ultra-low-brightness software dim veil (for OLED nighttime dimming) -->
+    <View
+        android:id="@+id/dimOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FF000000"
+        android:alpha="0.0"
+        android:clickable="false"
+        android:focusable="false" />
+
+    <!-- Subtle top-right orientation label shown only while controls are visible -->
+    <TextView
+        android:id="@+id/tvHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|center_horizontal"
+        android:layout_marginTop="20dp"
+        android:text="Flip switch off to close AOD · Double-tap screen anytime"
+        android:textSize="12sp"
+        android:textColor="#88FFFFFF"
+        android:alpha="0.0"
+        android:visibility="gone" />
+
+    <!-- Floating control bar with ON/OFF switch (revealed on tap, auto-hides) -->
+    <LinearLayout
+        android:id="@+id/controlBar"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="24dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:background="@drawable/bg_control_pill"
+        android:paddingStart="18dp"
+        android:paddingEnd="10dp"
+        android:elevation="8dp"
+        android:visibility="gone"
+        android:alpha="0.0">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="AOD"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.08"
+            android:textColor="@color/text_primary"
+            android:layout_marginEnd="10dp" />
+
+        <Switch
+            android:id="@+id/switchAodOpen"
+            style="@style/AodSwitch"
+            android:checked="true" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="24dp"
+            android:background="#33FFFFFF"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="12dp" />
+
+        <SeekBar
+            android:id="@+id/seekAodBrightness"
+            android:layout_width="120dp"
+            android:layout_height="wrap_content"
+            android:max="95"
+            android:progress="40"
+            android:progressTint="@color/accent_default"
+            android:thumbTint="@color/accent_default"
+            android:progressBackgroundTint="#44FFFFFF" />
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="24dp"
+            android:background="#33FFFFFF"
+            android:layout_marginStart="10dp"
+            android:layout_marginEnd="6dp" />
+
+        <ImageButton
+            android:id="@+id/btnRotate"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/ic_rotate"
+            android:background="@drawable/bg_ripple_row"
+            android:padding="9dp"
+            android:contentDescription="Rotate landscape orientation" />
+
+        <ImageButton
+            android:id="@+id/btnSettings"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/ic_settings"
+            android:background="@drawable/bg_ripple_row"
+            android:padding="9dp"
+            android:contentDescription="Open settings" />
+
+        <ImageButton
+            android:id="@+id/btnCloseAod"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:src="@drawable/ic_close"
+            android:background="@drawable/bg_ripple_row"
+            android:padding="9dp"
+            android:contentDescription="Close AOD" />
+    </LinearLayout>
+
+</FrameLayout>
