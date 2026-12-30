@@ -241,6 +241,31 @@
             <View style="@style/Divider" />
 
             <LinearLayout
+                android:id="@+id/rowLandscapeOnly"
+                style="@style/SettingRow"
+                android:clickable="true"
+                android:focusable="true">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="12dp">
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:text="Only when phone is landscape" />
+                    <TextView
+                        style="@style/SettingSubtitle"
+                        android:text="Auto-open only when placed horizontally" />
+                </LinearLayout>
+                <Switch
+                    android:id="@+id/switchLandscapeOnly"
+                    style="@style/AodSwitch" />
+            </LinearLayout>
+
+            <View style="@style/Divider" />
+
+            <LinearLayout
                 android:id="@+id/rowChargingOnly"
                 style="@style/SettingRow"
                 android:clickable="true"
@@ -607,6 +632,41 @@
                 </LinearLayout>
                 <TextView
                     android:id="@+id/tvPermNotifStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Allow"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/accent_default"
+                    android:background="@drawable/bg_btn_secondary"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:paddingTop="6dp"
+                    android:paddingBottom="6dp" />
+            </LinearLayout>
+
+            <View style="@style/Divider" />
+
+            <LinearLayout
+                android:id="@+id/rowPermBattery"
+                style="@style/SettingRow"
+                android:clickable="true"
+                android:focusable="true">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:layout_marginEnd="12dp">
+                    <TextView
+                        style="@style/SettingTitle"
+                        android:text="Keep running when closed" />
+                    <TextView
+                        style="@style/SettingSubtitle"
+                        android:text="Unrestricted battery so AOD stays active" />
+                </LinearLayout>
+                <TextView
+                    android:id="@+id/tvPermBatteryStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Allow"

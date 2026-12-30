@@ -12,6 +12,7 @@ public final class Prefs {
 
     private static final String KEY_ENABLED = "enabled";
     private static final String KEY_AUTO_SCREEN_OFF = "auto_screen_off";
+    private static final String KEY_LANDSCAPE_ONLY = "landscape_only";
     private static final String KEY_CHARGING_ONLY = "charging_only";
     private static final String KEY_DOUBLE_TAP_CLOSE = "double_tap_close";
     private static final String KEY_USE_24H = "use_24h";
@@ -93,6 +94,14 @@ public final class Prefs {
 
     public static void setAutoOnScreenOff(Context ctx, boolean value) {
         sp(ctx).edit().putBoolean(KEY_AUTO_SCREEN_OFF, value).apply();
+    }
+
+    public static boolean isLandscapeOnly(Context ctx) {
+        return sp(ctx).getBoolean(KEY_LANDSCAPE_ONLY, false);
+    }
+
+    public static void setLandscapeOnly(Context ctx, boolean value) {
+        sp(ctx).edit().putBoolean(KEY_LANDSCAPE_ONLY, value).apply();
     }
 
     public static boolean isChargingOnly(Context ctx) {

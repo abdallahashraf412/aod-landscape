@@ -6,6 +6,10 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -27,10 +31,11 @@ import android.widget.Toast;
 
 import java.util.Random;
 
-public class AodActivity extends Activity {
+public class AodActivity extends Activity implements SensorEventListener {
 
     private static final long CONTROL_HIDE_DELAY_MS = 4500L;
     private static final long BURN_IN_SHIFT_INTERVAL_MS = 60_000L;
+    private static final long PORTRAIT_CLOSE_DELAY_MS = 2_000L;
 
     private View aodRoot;
     private View clockContainer;
@@ -53,6 +58,13 @@ public class AodActivity extends Activity {
     private boolean controlsVisible = false;
     private boolean receiversRegistered = false;
     private boolean ignoringSwitchEvent = false;
+
+    // Landscape-only upright auto-close (only for auto-launched AOD)
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private boolean sensorRegistered = false;
+    private boolean launchedFromService = false;
+    private long portraitSinceMs = 0L;
 
     private final Runnable hideControlsRunnable = this::hideControls;
     private final Runnable tickRunnable = new Runnable() {
@@ -107,11 +119,25 @@ public class AodActivity extends Activity {
         setRequestedOrientation(Prefs.toScreenOrientation(Prefs.getOrientationMode(this)));
         setContentView(R.layout.activity_aod);
 
+        launchedFromService = getIntent() != null && getIntent().getBooleanExtra("from_service", false);
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) {
+            accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        }
+
         bindViews();
         setupInteractions();
         applyPreferences();
         hideSystemBars();
         Prefs.isAodOpen = true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        launchedFromService = intent != null && intent.getBooleanExtra("from_service", false);
+        portraitSinceMs = 0L;
     }
 
     private void configureLockscreenAndWindow() {
@@ -379,6 +405,7 @@ public class AodActivity extends Activity {
         applyPreferences();
         hideSystemBars();
         registerReceivers();
+        registerPortraitSensor();
         restartTicker();
         handler.removeCallbacks(burnInRunnable);
         handler.postDelayed(burnInRunnable, BURN_IN_SHIFT_INTERVAL_MS);
@@ -390,6 +417,7 @@ public class AodActivity extends Activity {
         handler.removeCallbacks(tickRunnable);
         handler.removeCallbacks(burnInRunnable);
         handler.removeCallbacks(hideControlsRunnable);
+        unregisterPortraitSensor();
         unregisterReceivers();
     }
 
@@ -397,9 +425,53 @@ public class AodActivity extends Activity {
     protected void onDestroy() {
         Prefs.isAodOpen = false;
         handler.removeCallbacksAndMessages(null);
+        unregisterPortraitSensor();
         unregisterReceivers();
         super.onDestroy();
     }
+
+    private void registerPortraitSensor() {
+        if (sensorRegistered || !launchedFromService || !Prefs.isLandscapeOnly(this)) return;
+        if (sensorManager != null && accelerometer != null) {
+            portraitSinceMs = 0L;
+            sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
+            sensorRegistered = true;
+        }
+    }
+
+    private void unregisterPortraitSensor() {
+        if (sensorRegistered && sensorManager != null) {
+            try {
+                sensorManager.unregisterListener(this);
+            } catch (Exception ignored) {
+            }
+            sensorRegistered = false;
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event == null || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
+        if (!launchedFromService || !Prefs.isLandscapeOnly(this)) return;
+
+        float ax = Math.abs(event.values[0]);
+        float ay = Math.abs(event.values[1]);
+        boolean isClearlyPortrait = ay > 7.5f && ax < 3.2f;
+
+        if (isClearlyPortrait) {
+            long now = System.currentTimeMillis();
+            if (portraitSinceMs == 0L) {
+                portraitSinceMs = now;
+            } else if (now - portraitSinceMs >= PORTRAIT_CLOSE_DELAY_MS) {
+                closeAod();
+            }
+        } else {
+            portraitSinceMs = 0L;
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {

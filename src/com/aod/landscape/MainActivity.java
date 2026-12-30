@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
     // Switches
     private Switch switchMaster;
     private Switch switchAutoScreenOff;
+    private Switch switchLandscapeOnly;
     private Switch switchChargingOnly;
     private Switch switchDoubleTap;
     private Switch switch24Hour;
@@ -72,9 +73,11 @@ public class MainActivity extends Activity {
     // Permissions
     private View rowPermOverlay;
     private View rowPermNotif;
+    private View rowPermBattery;
     private View dividerPermNotif;
     private TextView tvPermOverlayStatus;
     private TextView tvPermNotifStatus;
+    private TextView tvPermBatteryStatus;
 
     private boolean bindingUi = false;
     private boolean receiversRegistered = false;
@@ -163,6 +166,7 @@ public class MainActivity extends Activity {
 
         switchMaster = findViewById(R.id.switchMaster);
         switchAutoScreenOff = findViewById(R.id.switchAutoScreenOff);
+        switchLandscapeOnly = findViewById(R.id.switchLandscapeOnly);
         switchChargingOnly = findViewById(R.id.switchChargingOnly);
         switchDoubleTap = findViewById(R.id.switchDoubleTap);
         switch24Hour = findViewById(R.id.switch24Hour);
@@ -181,9 +185,11 @@ public class MainActivity extends Activity {
 
         rowPermOverlay = findViewById(R.id.rowPermOverlay);
         rowPermNotif = findViewById(R.id.rowPermNotif);
+        rowPermBattery = findViewById(R.id.rowPermBattery);
         dividerPermNotif = findViewById(R.id.dividerPermNotif);
         tvPermOverlayStatus = findViewById(R.id.tvPermOverlayStatus);
         tvPermNotifStatus = findViewById(R.id.tvPermNotifStatus);
+        tvPermBatteryStatus = findViewById(R.id.tvPermBatteryStatus);
     }
 
     private void buildStylePicker() {
@@ -395,6 +401,13 @@ public class MainActivity extends Activity {
         });
 
         bindRowToggle(R.id.rowAutoScreenOff, switchAutoScreenOff, v -> Prefs.setAutoOnScreenOff(this, v));
+        bindRowToggle(R.id.rowLandscapeOnly, switchLandscapeOnly, v -> {
+            Prefs.setLandscapeOnly(this, v);
+            if (Prefs.isEnabled(this)) {
+                // Refresh ongoing notification text cleanly
+                AodService.start(this);
+            }
+        });
         bindRowToggle(R.id.rowChargingOnly, switchChargingOnly, v -> Prefs.setChargingOnly(this, v));
         bindRowToggle(R.id.rowDoubleTap, switchDoubleTap, v -> Prefs.setDoubleTapToClose(this, v));
         bindRowToggle(R.id.row24Hour, switch24Hour, v -> {
@@ -440,6 +453,7 @@ public class MainActivity extends Activity {
 
         rowPermOverlay.setOnClickListener(v -> openOverlaySettings());
         rowPermNotif.setOnClickListener(v -> requestOrOpenNotifSettings());
+        rowPermBattery.setOnClickListener(v -> requestBatteryExemption());
     }
 
     private interface BoolConsumer {
@@ -577,6 +591,31 @@ public class MainActivity extends Activity {
         } else {
             rowPermNotif.setVisibility(View.GONE);
             dividerPermNotif.setVisibility(View.GONE);
+        }
+
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        boolean batteryExempt = pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        stylePermBadge(tvPermBatteryStatus, batteryExempt);
+    }
+
+    private void requestBatteryExemption() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && pm.isIgnoringBatteryOptimizations(getPackageName())) {
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored) {
+            }
+            return;
+        }
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception ignored) {
+            try {
+                startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Exception ignored2) {
+            }
         }
     }
 

@@ -1,5 +1,6 @@
 package com.aod.landscape;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -10,33 +11,51 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.Settings;
 
-public class AodService extends Service {
+public class AodService extends Service implements SensorEventListener {
 
     private static final String CHANNEL_SERVICE_ID = "aod_service_channel";
     private static final String CHANNEL_FULLSCREEN_ID = "aod_fullscreen_channel";
     private static final int NOTIF_SERVICE_ID = 1001;
     private static final int NOTIF_FULLSCREEN_ID = 1002;
+    private static final long LANDSCAPE_GRACE_WINDOW_MS = 10_000L;
+    private static final long RESTART_DELAY_MS = 1_200L;
 
     public static final String ACTION_START = "com.aod.landscape.ACTION_START_SERVICE";
     public static final String ACTION_STOP = "com.aod.landscape.ACTION_STOP_SERVICE";
     public static final String ACTION_OPEN_NOW = "com.aod.landscape.ACTION_OPEN_NOW";
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
-    private BroadcastReceiver screenReceiver;
-    private boolean receiverRegistered = false;
-    private long lastScreenOffTime = 0L;
+    private static volatile boolean stoppingIntentionally = false;
 
-    private final Runnable launchAodRunnable = this::launchAodOverLockScreen;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private BroadcastReceiver systemReceiver;
+    private boolean receiverRegistered = false;
+    private long lastTriggerTime = 0L;
+
+    // One-shot accelerometer landscape check (zero continuous drain)
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private boolean sensorListening = false;
+    private int landscapeHitCount = 0;
+    private PowerManager.WakeLock checkWakeLock;
+
+    private final Runnable launchAodRunnable = this::checkAndLaunchAod;
+    private final Runnable stopSensorRunnable = this::stopOrientationCheck;
 
     public static void start(Context context) {
+        stoppingIntentionally = false;
         Intent intent = new Intent(context, AodService.class);
         intent.setAction(ACTION_START);
         try {
@@ -46,19 +65,20 @@ public class AodService extends Service {
                 context.startService(intent);
             }
         } catch (Exception ignored) {
-            // Gracefully ignore if OS blocks background FGS start
+            // Gracefully ignore if OS temporarily blocks FGS start
         }
         context.sendBroadcast(new Intent(Prefs.ACTION_STATE_CHANGED).setPackage(context.getPackageName()));
         AodTileService.requestUpdate(context);
     }
 
     public static void stopAndCloseAod(Context context) {
-        // Close AOD screen immediately if it is currently showing
+        stoppingIntentionally = true;
+        cancelScheduledRestart(context);
+
         Intent closeIntent = new Intent(Prefs.ACTION_CLOSE_AOD);
         closeIntent.setPackage(context.getPackageName());
         context.sendBroadcast(closeIntent);
 
-        // Stop background service
         Intent stopIntent = new Intent(context, AodService.class);
         stopIntent.setAction(ACTION_STOP);
         try {
@@ -69,11 +89,40 @@ public class AodService extends Service {
         AodTileService.requestUpdate(context);
     }
 
+    private static void scheduleRestart(Context context) {
+        if (!Prefs.isEnabled(context) || stoppingIntentionally) return;
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent intent = new Intent(context, RestartReceiver.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(context, 301, intent, flags);
+        long triggerAt = SystemClock.elapsedRealtime() + RESTART_DELAY_MS;
+        try {
+            am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+        } catch (Exception ignored) {
+            am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi);
+        }
+    }
+
+    private static void cancelScheduledRestart(Context context) {
+        AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) return;
+        Intent intent = new Intent(context, RestartReceiver.class);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent pi = PendingIntent.getBroadcast(context, 301, intent, flags);
+        am.cancel(pi);
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
+        stoppingIntentionally = false;
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) {
+            accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+        }
         createChannels();
-        registerScreenReceiver();
+        registerSystemReceiver();
     }
 
     @Override
@@ -81,6 +130,9 @@ public class AodService extends Service {
         String action = intent != null ? intent.getAction() : ACTION_START;
 
         if (ACTION_STOP.equals(action)) {
+            stoppingIntentionally = true;
+            cancelScheduledRestart(this);
+            stopOrientationCheck();
             Prefs.setEnabled(this, false);
             sendBroadcast(new Intent(Prefs.ACTION_CLOSE_AOD).setPackage(getPackageName()));
             sendBroadcast(new Intent(Prefs.ACTION_STATE_CHANGED).setPackage(getPackageName()));
@@ -101,6 +153,7 @@ public class AodService extends Service {
             return START_NOT_STICKY;
         }
 
+        stoppingIntentionally = false;
         promoteToForeground();
         return START_STICKY;
     }
@@ -118,33 +171,37 @@ public class AodService extends Service {
         }
     }
 
-    private void registerScreenReceiver() {
+    private void registerSystemReceiver() {
         if (receiverRegistered) return;
-        screenReceiver = new BroadcastReceiver() {
+        systemReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 if (intent == null) return;
                 String action = intent.getAction();
                 if (Intent.ACTION_SCREEN_OFF.equals(action)) {
-                    onScreenOff();
+                    onTriggerEvent(450L);
+                } else if (Intent.ACTION_POWER_CONNECTED.equals(action)) {
+                    // Also trigger if phone is placed on charger stand while landscape
+                    onTriggerEvent(600L);
                 } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
-                    // Cancel fullscreen trigger notification if user woke screen normally
                     cancelFullscreenNotification();
+                    stopOrientationCheck();
                 }
             }
         };
         IntentFilter filter = new IntentFilter();
         filter.addAction(Intent.ACTION_SCREEN_OFF);
         filter.addAction(Intent.ACTION_SCREEN_ON);
+        filter.addAction(Intent.ACTION_POWER_CONNECTED);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(screenReceiver, filter, Context.RECEIVER_EXPORTED);
+            registerReceiver(systemReceiver, filter, Context.RECEIVER_EXPORTED);
         } else {
-            registerReceiver(screenReceiver, filter);
+            registerReceiver(systemReceiver, filter);
         }
         receiverRegistered = true;
     }
 
-    private void onScreenOff() {
+    private void onTriggerEvent(long delayMs) {
         if (!Prefs.isEnabled(this) || !Prefs.isAutoOnScreenOff(this)) {
             return;
         }
@@ -153,15 +210,92 @@ public class AodService extends Service {
         }
 
         long now = System.currentTimeMillis();
-        if (now - lastScreenOffTime < 1500L) {
+        if (now - lastTriggerTime < 1500L) {
             return;
         }
-        lastScreenOffTime = now;
+        lastTriggerTime = now;
 
-        // Slight delay so the lock animation finishes cleanly before showing landscape AOD
         handler.removeCallbacks(launchAodRunnable);
-        handler.postDelayed(launchAodRunnable, 450L);
+        handler.postDelayed(launchAodRunnable, delayMs);
     }
+
+    private void checkAndLaunchAod() {
+        if (!Prefs.isEnabled(this)) return;
+        if (Prefs.isChargingOnly(this) && !isCurrentlyCharging()) return;
+
+        if (!Prefs.isLandscapeOnly(this)) {
+            launchAodOverLockScreen();
+            return;
+        }
+
+        // Landscape-only mode: sample accelerometer briefly (up to 10s dock grace window)
+        startOrientationCheck();
+    }
+
+    private void startOrientationCheck() {
+        if (sensorManager == null || accelerometer == null) {
+            // Device lacks accelerometer; fall back to opening normally
+            launchAodOverLockScreen();
+            return;
+        }
+        stopOrientationCheck();
+        landscapeHitCount = 0;
+
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null) {
+            checkWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aodlandscape:orientcheck");
+            checkWakeLock.setReferenceCounted(false);
+            checkWakeLock.acquire(LANDSCAPE_GRACE_WINDOW_MS + 1000L);
+        }
+
+        sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI);
+        sensorListening = true;
+        handler.postDelayed(stopSensorRunnable, LANDSCAPE_GRACE_WINDOW_MS);
+    }
+
+    private void stopOrientationCheck() {
+        handler.removeCallbacks(stopSensorRunnable);
+        if (sensorListening && sensorManager != null) {
+            try {
+                sensorManager.unregisterListener(this);
+            } catch (Exception ignored) {
+            }
+            sensorListening = false;
+        }
+        if (checkWakeLock != null && checkWakeLock.isHeld()) {
+            try {
+                checkWakeLock.release();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event == null || event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
+        if (!Prefs.isEnabled(this)) {
+            stopOrientationCheck();
+            return;
+        }
+
+        float ax = Math.abs(event.values[0]);
+        float ay = Math.abs(event.values[1]);
+        // Clearly tilted horizontally (not portrait and not lying flat)
+        boolean isLandscape = ax > 4.2f && ax > ay * 1.15f;
+
+        if (isLandscape) {
+            landscapeHitCount++;
+            if (landscapeHitCount >= 2) {
+                stopOrientationCheck();
+                launchAodOverLockScreen();
+            }
+        } else {
+            landscapeHitCount = 0;
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {}
 
     private void launchAodOverLockScreen() {
         if (!Prefs.isEnabled(this)) return;
@@ -173,13 +307,13 @@ public class AodService extends Service {
         if (Settings.canDrawOverlays(this)) {
             openAodActivityDirect();
         } else {
-            // Fallback using full-screen intent notification for Android 10+
             showFullscreenTriggerNotification();
         }
     }
 
     private void openAodActivityDirect() {
         Intent aodIntent = new Intent(this, AodActivity.class);
+        aodIntent.putExtra("from_service", true);
         aodIntent.addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK
                         | Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -258,10 +392,14 @@ public class AodService extends Service {
         Notification.Action stopAction = new Notification.Action.Builder(
                 null, getString(R.string.action_turn_off), stopPi).build();
 
+        String subtitle = Prefs.isLandscapeOnly(this)
+                ? "Running in background · Landscape only"
+                : getString(R.string.notif_text);
+
         return new Notification.Builder(this, CHANNEL_SERVICE_ID)
                 .setSmallIcon(R.drawable.ic_tile_aod)
                 .setContentTitle(getString(R.string.notif_title))
-                .setContentText(getString(R.string.notif_text))
+                .setContentText(subtitle)
                 .setContentIntent(contentPi)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
@@ -300,15 +438,26 @@ public class AodService extends Service {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // Keep running in the background even when the user swipes the app away from Recents
+        scheduleRestart(this);
+        super.onTaskRemoved(rootIntent);
+    }
+
+    @Override
     public void onDestroy() {
+        stopOrientationCheck();
         handler.removeCallbacksAndMessages(null);
         cancelFullscreenNotification();
-        if (receiverRegistered && screenReceiver != null) {
+        if (receiverRegistered && systemReceiver != null) {
             try {
-                unregisterReceiver(screenReceiver);
+                unregisterReceiver(systemReceiver);
             } catch (Exception ignored) {
             }
             receiverRegistered = false;
+        }
+        if (Prefs.isEnabled(this) && !stoppingIntentionally) {
+            scheduleRestart(this);
         }
         super.onDestroy();
     }

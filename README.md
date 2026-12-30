@@ -4,15 +4,15 @@ A lightweight Android Always-On Display (AOD) app designed specifically for **la
 
 ## Download
 
-Download the latest signed APK directly: **[aod-landscape.apk (v1.1.0)](https://github.com/abdallahashraf412/aod-landscape/raw/v1.1.0/release/aod-landscape.apk)**
+Download the latest signed APK directly: **[aod-landscape.apk (v1.2.0)](https://github.com/abdallahashraf412/aod-landscape/raw/v1.2.0/release/aod-landscape.apk)**
 
 Or browse [Releases](https://github.com/abdallahashraf412/aod-landscape/releases) and [`release/aod-landscape.apk`](release/aod-landscape.apk).
 
 - **Package:** `com.aod.landscape`
-- **Version:** `1.1.0`
+- **Version:** `1.2.0`
 - **Minimum Android:** 8.0 (API 26)
 - **Target Android:** 15 (API 35)
-- **Size:** ~287 KB
+- **Size:** ~291 KB
 
 ## Clock Styles (11 Total)
 
@@ -33,18 +33,21 @@ Pick styles from the live **2-column visual picker** in the main app, or tap the
 
 ## Features
 
+- **Only when phone is landscape** — Optional accelerometer trigger that opens AOD only when the phone is placed horizontally (with a 10-second dock grace window on screen-off/charger plug-in, plus auto-close if held upright in portrait)
+- **Runs in background even when app is closed** — `stopWithTask="false"` foreground service + automatic `AlarmManager` restart via `RestartReceiver` if swiped away from Recents + **Unrestricted battery** setup row
 - True `#000000` OLED black fullscreen landscape display (`Auto`, `Left`, `Right`)
 - Lock screen display support (`setShowWhenLocked` / `setTurnScreenOn`) and edge-to-edge cutout support
 - OLED burn-in protection (gentle minute-by-minute position shift)
 - 12-hour / 24-hour clock, optional seconds, day & date, battery indicator with charging state
 - 6 accent colors (for Classic Minimal), brightness dimming down to 5% (with software dim veil below 30%)
 - **Only while charging** option (StandBy / bedside clock mode)
-- Automatic restore after reboot
+- Automatic restore after reboot (`BOOT_COMPLETED`, `QUICKBOOT_POWERON`, app update)
 
 ## Permissions
 
 - **Display over other apps** *(optional, recommended on Android 10+)* — Instant auto-open when screen locks (falls back to a full-screen notification trigger otherwise).
 - **Notifications** *(Android 13+)* — Shows the silent Open / Turn Off switch notification.
+- **Keep running when closed** *(Battery optimization exemption)* — Prevents Android and OEM battery savers from stopping the background service when the app is closed.
 
 ## Building from Source
 
