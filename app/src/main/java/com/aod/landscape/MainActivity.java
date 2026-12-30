@@ -21,6 +21,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
@@ -93,6 +94,10 @@ public class MainActivity extends Activity {
         buildColorSwatches();
         setupListeners();
         loadStateToUi();
+        // Only when opened from the launcher, not from the notification or the clock screen.
+        if (state == null && Intent.ACTION_MAIN.equals(getIntent().getAction())) {
+            addContentView(new SplashView(this), new ViewGroup.LayoutParams(-1, -1));
+        }
     }
 
     @Override
