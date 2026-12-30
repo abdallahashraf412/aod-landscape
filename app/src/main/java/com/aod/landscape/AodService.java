@@ -1,5 +1,6 @@
 package com.aod.landscape;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -15,6 +16,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.Settings;
 
 public class AodService extends Service {
@@ -54,7 +56,11 @@ public class AodService extends Service {
     };
 
     static void start(Context c) {
-        c.startForegroundService(new Intent(c, AodService.class).setAction(ACTION_START));
+        try {
+            c.startForegroundService(new Intent(c, AodService.class).setAction(ACTION_START));
+        } catch (RuntimeException ignored) {
+            // The system refused a background start; opening the app starts it again.
+        }
         broadcast(c, ACTION_STATE_CHANGED);
         AodTileService.requestUpdate(c);
     }
@@ -108,7 +114,24 @@ public class AodService extends Service {
     }
 
     @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        scheduleRestart();
+        super.onTaskRemoved(rootIntent);
+    }
+
+    /** Ask for a restart shortly after the app is swiped away or the service is destroyed. */
+    private void scheduleRestart() {
+        if (!Prefs.isEnabled(this)) return;
+        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (am == null) return;
+        PendingIntent pi = PendingIntent.getBroadcast(this, 301, new Intent(this, RestartReceiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 1200, pi);
+    }
+
+    @Override
     public void onDestroy() {
+        scheduleRestart();
         cancelPendingLaunch();
         cancelTriggerNotification();
         if (receiverRegistered) unregisterReceiver(screenReceiver);
@@ -134,6 +157,8 @@ public class AodService extends Service {
         long now = System.currentTimeMillis();
         if (now - lastScreenOffTime < 1500) return;
         lastScreenOffTime = now;
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm != null) pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "aod:launch").acquire(3000);
         handler.postDelayed(launchWhenClear, 450);
     }
 

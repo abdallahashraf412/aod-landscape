@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -158,6 +159,16 @@ public class MainActivity extends Activity {
         tvPermNotif = findViewById(R.id.tvPermNotifStatus);
     }
 
+    private void requestBatteryExemption() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm == null || pm.isIgnoringBatteryOptimizations(getPackageName())) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     private void setupListeners() {
         previewCard.setOnClickListener(v -> openAodNow());
         findViewById(R.id.btnOpenAod).setOnClickListener(v -> openAodNow());
@@ -168,6 +179,7 @@ public class MainActivity extends Activity {
             if (on) {
                 requestNotificationPermission();
                 AodService.start(this);
+                requestBatteryExemption();
                 if (!Settings.canDrawOverlays(this)) {
                     Toast.makeText(this, "Allow “Display over other apps” so AOD can open by itself",
                             Toast.LENGTH_LONG).show();
