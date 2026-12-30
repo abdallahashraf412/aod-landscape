@@ -22,10 +22,38 @@ public final class Prefs {
     private static final String KEY_BRIGHTNESS = "brightness";
     private static final String KEY_COLOR_INDEX = "color_index";
     private static final String KEY_ORIENTATION_MODE = "orientation_mode";
+    private static final String KEY_CLOCK_STYLE = "clock_style";
 
     public static final int ORIENT_AUTO = 0;
     public static final int ORIENT_LEFT = 1;
     public static final int ORIENT_RIGHT = 2;
+
+    public static final int STYLE_CLASSIC = 0;
+    public static final int STYLE_CYBER_BLUE = 1;
+    public static final int STYLE_EMBER_ORANGE = 2;
+    public static final int STYLE_CHROME_SILVER = 3;
+    public static final int STYLE_SUNSET_SCRIPT = 4;
+    public static final int STYLE_ELECTRIC_SCRIPT = 5;
+    public static final int STYLE_NEON_LIME_SCRIPT = 6;
+    public static final int STYLE_BLOCKS_CORAL = 7;
+    public static final int STYLE_BLOCKS_MINT = 8;
+    public static final int STYLE_BLOCKS_VIOLET = 9;
+    public static final int STYLE_ANALOG_COMBO = 10;
+    public static final int STYLE_COUNT = 11;
+
+    public static final String[] STYLE_NAMES = new String[] {
+        "Classic Minimal",
+        "Cyber Blue",
+        "Ember Orange",
+        "Chrome Silver",
+        "Sunset Script",
+        "Electric Script",
+        "Neon Lime",
+        "Coral Amber",
+        "Mint Cyan",
+        "Violet Slate",
+        "Analog Combo"
+    };
 
     public static final String ACTION_CLOSE_AOD = "com.aod.landscape.ACTION_CLOSE_AOD";
     public static final String ACTION_STATE_CHANGED = "com.aod.landscape.ACTION_STATE_CHANGED";
@@ -158,6 +186,17 @@ public final class Prefs {
 
     public static void setOrientationMode(Context ctx, int mode) {
         sp(ctx).edit().putInt(KEY_ORIENTATION_MODE, mode).apply();
+    }
+
+    public static int getClockStyle(Context ctx) {
+        int style = sp(ctx).getInt(KEY_CLOCK_STYLE, STYLE_CLASSIC);
+        if (style < 0 || style >= STYLE_COUNT) return STYLE_CLASSIC;
+        return style;
+    }
+
+    public static void setClockStyle(Context ctx, int style) {
+        if (style < 0 || style >= STYLE_COUNT) style = STYLE_CLASSIC;
+        sp(ctx).edit().putInt(KEY_CLOCK_STYLE, style).apply();
     }
 
     public static int toScreenOrientation(int mode) {

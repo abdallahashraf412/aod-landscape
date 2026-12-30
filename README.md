@@ -4,19 +4,30 @@ A lightweight Android Always-On Display (AOD) app designed specifically for **la
 
 ## Download
 
-Download the latest signed APK directly: **[aod-landscape.apk (v1.0.0)](https://github.com/abdallahashraf412/aod-landscape/raw/v1.0.0/release/aod-landscape.apk)**
+Download the latest signed APK directly: **[aod-landscape.apk (v1.1.0)](https://github.com/abdallahashraf412/aod-landscape/raw/v1.1.0/release/aod-landscape.apk)**
 
 Or browse [Releases](https://github.com/abdallahashraf412/aod-landscape/releases) and [`release/aod-landscape.apk`](release/aod-landscape.apk).
 
 - **Package:** `com.aod.landscape`
+- **Version:** `1.1.0`
 - **Minimum Android:** 8.0 (API 26)
 - **Target Android:** 15 (API 35)
-- **Size:** ~58 KB
+- **Size:** ~287 KB
+
+## Clock Styles (11 Total)
+
+Pick styles from the live **2-column visual picker** in the main app, or tap the **palette icon** inside the AOD floating control bar to cycle through them anytime:
+
+- **Futuristic Wide Metallic:** Cyber Blue, Ember Orange, Chrome Silver (`Michroma` + metallic gradients)
+- **Brush Italic Script:** Sunset Script, Electric Script, Neon Lime (`Kaushan Script` + vibrant gradients)
+- **Geometric Bauhaus Blocks:** Coral Amber, Mint Cyan, Violet Slate (custom vector block digits `0–9` with duotone gradients)
+- **Combination:** Analog Combo (minimal 60-tick dial with emerald second hand + dynamic greeting + `Oswald` condensed digital time)
+- **Minimal:** Classic Minimal (thin typography with customizable accent colors)
 
 ## Ways to Open / Close AOD
 
 1. **Main App Switch** — Toggle **Enable AOD Landscape** on or off to arm automatic landscape AOD when your screen turns off, or tap **Open AOD Landscape Now**.
-2. **In-AOD Switch** — Tap anywhere on the clock screen to reveal the floating control pill with an **AOD on/off switch**, brightness slider, orientation button, settings shortcut, and close (`X`) button. Double-tap to close immediately.
+2. **In-AOD Switch** — Tap anywhere on the clock screen to reveal the floating control pill with an **AOD on/off switch**, brightness slider, **style switcher**, orientation button, settings shortcut, and close (`X`) button. Double-tap to close immediately.
 3. **Quick Settings Tile** — Add **AOD Landscape** to your Android Quick Settings shade to toggle it on or off from anywhere.
 4. **Notification Actions** — Silent foreground notification with **Open AOD** and **Turn Off** buttons.
 
@@ -25,8 +36,8 @@ Or browse [Releases](https://github.com/abdallahashraf412/aod-landscape/releases
 - True `#000000` OLED black fullscreen landscape display (`Auto`, `Left`, `Right`)
 - Lock screen display support (`setShowWhenLocked` / `setTurnScreenOn`) and edge-to-edge cutout support
 - OLED burn-in protection (gentle minute-by-minute position shift)
-- 12-hour / 24-hour clock, optional seconds, day & date, custom battery indicator with charging state
-- 6 accent colors, brightness dimming down to 5% (with software dim veil below 30%)
+- 12-hour / 24-hour clock, optional seconds, day & date, battery indicator with charging state
+- 6 accent colors (for Classic Minimal), brightness dimming down to 5% (with software dim veil below 30%)
 - **Only while charging** option (StandBy / bedside clock mode)
 - Automatic restore after reboot
 

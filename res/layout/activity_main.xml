@@ -69,119 +69,36 @@
         <FrameLayout
             android:id="@+id/previewCard"
             android:layout_width="match_parent"
-            android:layout_height="190dp"
+            android:layout_height="196dp"
             android:background="@drawable/bg_preview_frame"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/bg_ripple_row"
             android:layout_marginBottom="16dp">
 
-            <LinearLayout
-                android:id="@+id/previewContent"
+            <com.aod.landscape.ClockStyleView
+                android:id="@+id/previewClockView"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:orientation="vertical"
-                android:gravity="center"
-                android:padding="16dp">
+                android:padding="12dp" />
 
-                <TextView
-                    android:id="@+id/previewDate"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="WEDNESDAY · DEC 30"
-                    android:textSize="11sp"
-                    android:letterSpacing="0.18"
-                    android:textColor="@color/text_secondary"
-                    android:fontFamily="sans-serif-medium"
-                    android:layout_marginBottom="6dp" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="bottom">
-
-                    <TextView
-                        android:id="@+id/previewTime"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="12:30"
-                        android:textSize="64sp"
-                        android:fontFamily="sans-serif-light"
-                        android:fontFeatureSettings="tnum"
-                        android:includeFontPadding="false"
-                        android:letterSpacing="-0.03"
-                        android:textColor="@color/accent_default" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginBottom="8dp">
-
-                        <TextView
-                            android:id="@+id/previewAmPm"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="PM"
-                            android:textSize="12sp"
-                            android:letterSpacing="0.08"
-                            android:textColor="@color/text_secondary"
-                            android:fontFamily="sans-serif-medium" />
-
-                        <TextView
-                            android:id="@+id/previewSeconds"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="45"
-                            android:textSize="18sp"
-                            android:fontFamily="sans-serif-light"
-                            android:fontFeatureSettings="tnum"
-                            android:textColor="@color/text_secondary"
-                            android:visibility="gone" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <View
-                    android:id="@+id/previewAccentBar"
-                    android:layout_width="36dp"
-                    android:layout_height="2dp"
-                    android:background="@color/accent_default"
-                    android:alpha="0.6"
-                    android:layout_marginTop="10dp"
-                    android:layout_marginBottom="10dp" />
-
-                <LinearLayout
-                    android:id="@+id/previewBatteryRow"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <com.aod.landscape.BatteryView
-                        android:id="@+id/previewBatteryIcon"
-                        android:layout_width="24dp"
-                        android:layout_height="12dp"
-                        android:layout_marginEnd="6dp" />
-
-                    <TextView
-                        android:id="@+id/previewBatteryText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="85%"
-                        android:textSize="12sp"
-                        android:fontFeatureSettings="tnum"
-                        android:textColor="@color/text_secondary" />
-                </LinearLayout>
-            </LinearLayout>
+            <TextView
+                android:id="@+id/tvPreviewStyleName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|start"
+                android:layout_margin="12dp"
+                android:text="CLASSIC MINIMAL"
+                android:textSize="9sp"
+                android:letterSpacing="0.1"
+                android:textColor="@color/text_secondary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
                 android:layout_margin="12dp"
-                android:text="TAP TO PREVIEW"
+                android:text="TAP TO OPEN"
                 android:textSize="9sp"
                 android:letterSpacing="0.1"
                 android:textColor="@color/text_muted" />
@@ -270,6 +187,22 @@
             android:gravity="center"
             android:layout_marginTop="6dp"
             android:layout_marginBottom="4dp" />
+
+        <!-- Clock Styles Picker Section -->
+        <TextView
+            style="@style/SectionLabel"
+            android:text="Clock Styles" />
+
+        <LinearLayout
+            android:id="@+id/stylePickerContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="@drawable/bg_card"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="10dp" />
 
         <!-- Behavior Section -->
         <TextView

@@ -23,10 +23,8 @@ import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
 import java.util.Random;
 
 public class AodActivity extends Activity {
@@ -36,20 +34,14 @@ public class AodActivity extends Activity {
 
     private View aodRoot;
     private View clockContainer;
+    private ClockStyleView aodClockView;
     private View dimOverlay;
-    private View accentBar;
-    private TextView tvDate;
-    private TextView tvTime;
-    private TextView tvAmPm;
-    private TextView tvSeconds;
-    private LinearLayout batteryRow;
-    private BatteryView batteryView;
-    private TextView tvBattery;
 
     private TextView tvHint;
     private LinearLayout controlBar;
     private Switch switchAodOpen;
     private SeekBar seekAodBrightness;
+    private ImageButton btnStyle;
     private ImageButton btnRotate;
     private ImageButton btnSettings;
     private ImageButton btnCloseAod;
@@ -66,10 +58,10 @@ public class AodActivity extends Activity {
     private final Runnable tickRunnable = new Runnable() {
         @Override
         public void run() {
-            updateClock();
-            if (Prefs.isShowSeconds(AodActivity.this)) {
+            aodClockView.tick();
+            if (needsSecondTick()) {
                 long delay = 1000L - (System.currentTimeMillis() % 1000L);
-                handler.postDelayed(this, delay);
+                handler.postDelayed(this, Math.max(150L, delay));
             }
         }
     };
@@ -91,7 +83,7 @@ public class AodActivity extends Activity {
             if (Intent.ACTION_TIME_TICK.equals(action)
                     || Intent.ACTION_TIME_CHANGED.equals(action)
                     || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
-                updateClock();
+                aodClockView.tick();
             } else if (Intent.ACTION_BATTERY_CHANGED.equals(action)) {
                 updateBattery(intent);
             }
@@ -143,20 +135,14 @@ public class AodActivity extends Activity {
     private void bindViews() {
         aodRoot = findViewById(R.id.aodRoot);
         clockContainer = findViewById(R.id.clockContainer);
+        aodClockView = findViewById(R.id.aodClockView);
         dimOverlay = findViewById(R.id.dimOverlay);
-        accentBar = findViewById(R.id.accentBar);
-        tvDate = findViewById(R.id.tvDate);
-        tvTime = findViewById(R.id.tvTime);
-        tvAmPm = findViewById(R.id.tvAmPm);
-        tvSeconds = findViewById(R.id.tvSeconds);
-        batteryRow = findViewById(R.id.batteryRow);
-        batteryView = findViewById(R.id.batteryView);
-        tvBattery = findViewById(R.id.tvBattery);
 
         tvHint = findViewById(R.id.tvHint);
         controlBar = findViewById(R.id.controlBar);
         switchAodOpen = findViewById(R.id.switchAodOpen);
         seekAodBrightness = findViewById(R.id.seekAodBrightness);
+        btnStyle = findViewById(R.id.btnStyle);
         btnRotate = findViewById(R.id.btnRotate);
         btnSettings = findViewById(R.id.btnSettings);
         btnCloseAod = findViewById(R.id.btnCloseAod);
@@ -188,7 +174,6 @@ public class AodActivity extends Activity {
         switchAodOpen.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (ignoringSwitchEvent) return;
             if (!isChecked) {
-                // Closing AOD via the switch
                 closeAod();
             }
         });
@@ -214,6 +199,15 @@ public class AodActivity extends Activity {
             }
         });
 
+        btnStyle.setOnClickListener(v -> {
+            int nextStyle = (Prefs.getClockStyle(this) + 1) % Prefs.STYLE_COUNT;
+            Prefs.setClockStyle(this, nextStyle);
+            applyPreferences();
+            restartTicker();
+            Toast.makeText(this, Prefs.STYLE_NAMES[nextStyle], Toast.LENGTH_SHORT).show();
+            resetHideTimer();
+        });
+
         btnRotate.setOnClickListener(v -> {
             int next = (Prefs.getOrientationMode(this) + 1) % 3;
             Prefs.setOrientationMode(this, next);
@@ -231,25 +225,34 @@ public class AodActivity extends Activity {
         btnCloseAod.setOnClickListener(v -> closeAod());
     }
 
+    private boolean needsSecondTick() {
+        return Prefs.isShowSeconds(this) || Prefs.getClockStyle(this) == Prefs.STYLE_ANALOG_COMBO;
+    }
+
+    private void restartTicker() {
+        handler.removeCallbacks(tickRunnable);
+        if (needsSecondTick()) {
+            handler.post(tickRunnable);
+        }
+    }
+
     private void applyPreferences() {
         int accent = Prefs.getAccentColor(this);
-        tvTime.setTextColor(accent);
-        accentBar.setBackgroundColor(accent);
-        batteryView.setAccentColor(accent);
+        int style = Prefs.getClockStyle(this);
+
+        aodClockView.configure(
+                style,
+                accent,
+                Prefs.is24Hour(this),
+                Prefs.isShowSeconds(this),
+                Prefs.isShowDate(this),
+                Prefs.isShowBattery(this),
+                false
+        );
 
         ColorStateList accentList = ColorStateList.valueOf(accent);
         seekAodBrightness.setProgressTintList(accentList);
         seekAodBrightness.setThumbTintList(accentList);
-
-        boolean showDate = Prefs.isShowDate(this);
-        tvDate.setVisibility(showDate ? View.VISIBLE : View.GONE);
-
-        boolean showBattery = Prefs.isShowBattery(this);
-        batteryRow.setVisibility(showBattery ? View.VISIBLE : View.GONE);
-        accentBar.setVisibility((showDate || showBattery) ? View.VISIBLE : View.GONE);
-
-        boolean showSeconds = Prefs.isShowSeconds(this);
-        tvSeconds.setVisibility(showSeconds ? View.VISIBLE : View.GONE);
 
         int brightness = Prefs.getBrightness(this);
         seekAodBrightness.setProgress(brightness - 5);
@@ -258,50 +261,20 @@ public class AodActivity extends Activity {
         ignoringSwitchEvent = true;
         switchAodOpen.setChecked(true);
         ignoringSwitchEvent = false;
-
-        updateClock();
     }
 
     private void applyBrightness(int percent, boolean liftForControls) {
         int effective = liftForControls ? Math.max(percent, 35) : percent;
         WindowManager.LayoutParams lp = getWindow().getAttributes();
-        // Map 5..100 -> 0.02..1.0
         float hw = Math.max(0.02f, Math.min(1.0f, effective / 100f));
         lp.screenBrightness = hw;
         getWindow().setAttributes(lp);
 
-        // Add subtle software dim veil below 30% for ultra-dark OLED bedside comfort
         if (!liftForControls && percent < 30) {
             float veil = (30 - percent) / 30f * 0.55f;
             dimOverlay.setAlpha(veil);
         } else {
             dimOverlay.setAlpha(0f);
-        }
-    }
-
-    private void updateClock() {
-        Date now = new Date();
-        boolean use24 = Prefs.is24Hour(this);
-        String timePattern = use24 ? "HH:mm" : "h:mm";
-        SimpleDateFormat timeFmt = new SimpleDateFormat(timePattern, Locale.getDefault());
-        tvTime.setText(timeFmt.format(now));
-
-        if (use24) {
-            tvAmPm.setVisibility(View.GONE);
-        } else {
-            tvAmPm.setVisibility(View.VISIBLE);
-            SimpleDateFormat amPmFmt = new SimpleDateFormat("a", Locale.getDefault());
-            tvAmPm.setText(amPmFmt.format(now).toUpperCase(Locale.getDefault()));
-        }
-
-        if (Prefs.isShowSeconds(this)) {
-            SimpleDateFormat secFmt = new SimpleDateFormat("ss", Locale.getDefault());
-            tvSeconds.setText(secFmt.format(now));
-        }
-
-        if (Prefs.isShowDate(this)) {
-            SimpleDateFormat dateFmt = new SimpleDateFormat("EEEE · MMMM d", Locale.getDefault());
-            tvDate.setText(dateFmt.format(now).toUpperCase(Locale.getDefault()));
         }
     }
 
@@ -313,15 +286,13 @@ public class AodActivity extends Activity {
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                 || status == BatteryManager.BATTERY_STATUS_FULL;
         int percent = (rawLevel >= 0 && scale > 0) ? Math.round(rawLevel * 100f / scale) : 0;
-
-        batteryView.setBatteryState(percent, charging);
-        tvBattery.setText(charging ? percent + "% · Charging" : percent + "%");
+        aodClockView.setBatteryState(percent, charging);
     }
 
     private void shiftClockPosition() {
         float density = getResources().getDisplayMetrics().density;
-        float maxX = 24f * density;
-        float maxY = 16f * density;
+        float maxX = 20f * density;
+        float maxY = 14f * density;
         float targetX = (random.nextFloat() * 2f - 1f) * maxX;
         float targetY = (random.nextFloat() * 2f - 1f) * maxY;
         clockContainer.animate()
@@ -408,11 +379,7 @@ public class AodActivity extends Activity {
         applyPreferences();
         hideSystemBars();
         registerReceivers();
-
-        handler.removeCallbacks(tickRunnable);
-        if (Prefs.isShowSeconds(this)) {
-            handler.post(tickRunnable);
-        }
+        restartTicker();
         handler.removeCallbacks(burnInRunnable);
         handler.postDelayed(burnInRunnable, BURN_IN_SHIFT_INTERVAL_MS);
     }

@@ -23,12 +23,17 @@ echo "[1/6] Compiling resources with aapt2..."
 "$BUILD_TOOLS/aapt2" compile --dir "$PROJECT_DIR/res" -o "$RES_ZIP"
 
 echo "[2/6] Linking resources and generating R.java..."
+ASSETS_ARGS=()
+if [ -d "$PROJECT_DIR/assets" ]; then
+    ASSETS_ARGS=(-A "$PROJECT_DIR/assets")
+fi
 "$BUILD_TOOLS/aapt2" link \
     -o "$UNSIGNED_APK" \
     -I "$PLATFORM_JAR" \
     --manifest "$PROJECT_DIR/AndroidManifest.xml" \
     --java "$GEN_DIR" \
     --auto-add-overlay \
+    "${ASSETS_ARGS[@]}" \
     "$RES_ZIP"
 
 echo "[3/6] Compiling Java sources..."

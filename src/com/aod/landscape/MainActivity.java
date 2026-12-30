@@ -20,15 +20,15 @@ import android.os.Looper;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
 
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
 
@@ -37,17 +37,16 @@ public class MainActivity extends Activity {
     private TextView tvStatusBadge;
     private TextView tvMasterSubtitle;
 
-    // Live preview views
+    // Live hero preview
     private View previewCard;
-    private View previewContent;
-    private TextView previewDate;
-    private TextView previewTime;
-    private TextView previewAmPm;
-    private TextView previewSeconds;
-    private View previewAccentBar;
-    private LinearLayout previewBatteryRow;
-    private BatteryView previewBatteryIcon;
-    private TextView previewBatteryText;
+    private ClockStyleView previewClockView;
+    private TextView tvPreviewStyleName;
+
+    // Style picker grid
+    private LinearLayout stylePickerContainer;
+    private final List<FrameLayout> styleCards = new ArrayList<>();
+    private final List<Integer> styleCardIds = new ArrayList<>();
+    private final List<ClockStyleView> styleThumbViews = new ArrayList<>();
 
     // Switches
     private Switch switchMaster;
@@ -84,8 +83,13 @@ public class MainActivity extends Activity {
     private final Runnable previewTick = new Runnable() {
         @Override
         public void run() {
-            updatePreviewClock();
-            long delay = Prefs.isShowSeconds(MainActivity.this)
+            previewClockView.tick();
+            for (ClockStyleView thumb : styleThumbViews) {
+                thumb.tick();
+            }
+            boolean fastTick = Prefs.isShowSeconds(MainActivity.this)
+                    || Prefs.getClockStyle(MainActivity.this) == Prefs.STYLE_ANALOG_COMBO;
+            long delay = fastTick
                     ? (1000L - (System.currentTimeMillis() % 1000L))
                     : (60_000L - (System.currentTimeMillis() % 60_000L));
             handler.postDelayed(this, Math.max(200L, delay));
@@ -123,8 +127,8 @@ public class MainActivity extends Activity {
             int right;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 android.graphics.Insets bars = insets.getInsets(
-                        android.view.WindowInsets.Type.systemBars()
-                                | android.view.WindowInsets.Type.displayCutout()
+                        WindowInsets.Type.systemBars()
+                                | WindowInsets.Type.displayCutout()
                 );
                 top = bars.top;
                 bottom = bars.bottom;
@@ -141,6 +145,7 @@ public class MainActivity extends Activity {
         });
 
         bindViews();
+        buildStylePicker();
         buildColorSwatches();
         setupListeners();
         loadStateToUi();
@@ -151,15 +156,10 @@ public class MainActivity extends Activity {
         tvMasterSubtitle = findViewById(R.id.tvMasterSubtitle);
 
         previewCard = findViewById(R.id.previewCard);
-        previewContent = findViewById(R.id.previewContent);
-        previewDate = findViewById(R.id.previewDate);
-        previewTime = findViewById(R.id.previewTime);
-        previewAmPm = findViewById(R.id.previewAmPm);
-        previewSeconds = findViewById(R.id.previewSeconds);
-        previewAccentBar = findViewById(R.id.previewAccentBar);
-        previewBatteryRow = findViewById(R.id.previewBatteryRow);
-        previewBatteryIcon = findViewById(R.id.previewBatteryIcon);
-        previewBatteryText = findViewById(R.id.previewBatteryText);
+        previewClockView = findViewById(R.id.previewClockView);
+        tvPreviewStyleName = findViewById(R.id.tvPreviewStyleName);
+
+        stylePickerContainer = findViewById(R.id.stylePickerContainer);
 
         switchMaster = findViewById(R.id.switchMaster);
         switchAutoScreenOff = findViewById(R.id.switchAutoScreenOff);
@@ -184,6 +184,146 @@ public class MainActivity extends Activity {
         dividerPermNotif = findViewById(R.id.dividerPermNotif);
         tvPermOverlayStatus = findViewById(R.id.tvPermOverlayStatus);
         tvPermNotifStatus = findViewById(R.id.tvPermNotifStatus);
+    }
+
+    private void buildStylePicker() {
+        stylePickerContainer.removeAllViews();
+        styleCards.clear();
+        styleCardIds.clear();
+        styleThumbViews.clear();
+
+        addStyleGroupHeader("Big Clock Styles");
+        int[] bigStyles = new int[] {
+            Prefs.STYLE_CYBER_BLUE,
+            Prefs.STYLE_EMBER_ORANGE,
+            Prefs.STYLE_CHROME_SILVER,
+            Prefs.STYLE_SUNSET_SCRIPT,
+            Prefs.STYLE_ELECTRIC_SCRIPT,
+            Prefs.STYLE_NEON_LIME_SCRIPT,
+            Prefs.STYLE_BLOCKS_CORAL,
+            Prefs.STYLE_BLOCKS_MINT,
+            Prefs.STYLE_BLOCKS_VIOLET
+        };
+        addStyleGridRows(bigStyles);
+
+        addStyleGroupHeader("Combination & Minimal");
+        int[] comboStyles = new int[] {
+            Prefs.STYLE_ANALOG_COMBO,
+            Prefs.STYLE_CLASSIC
+        };
+        addStyleGridRows(comboStyles);
+
+        updateStyleCardSelection();
+    }
+
+    private void addStyleGroupHeader(String title) {
+        float d = getResources().getDisplayMetrics().density;
+        TextView header = new TextView(this);
+        header.setText(title);
+        header.setTextSize(12f);
+        header.setTextColor(Color.parseColor("#9A9AA6"));
+        header.setLetterSpacing(0.04f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+        );
+        lp.setMargins(Math.round(6 * d), Math.round(styleCards.isEmpty() ? 2 * d : 12 * d), 0, Math.round(8 * d));
+        header.setLayoutParams(lp);
+        stylePickerContainer.addView(header);
+    }
+
+    private void addStyleGridRows(int[] styles) {
+        float d = getResources().getDisplayMetrics().density;
+        int gap = Math.round(8 * d);
+        int cardH = Math.round(86 * d);
+        int accent = Prefs.getAccentColor(this);
+        boolean use24 = Prefs.is24Hour(this);
+
+        for (int i = 0; i < styles.length; i += 2) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            rowLp.bottomMargin = gap;
+            row.setLayoutParams(rowLp);
+
+            for (int col = 0; col < 2; col++) {
+                int idx = i + col;
+                if (idx >= styles.length) {
+                    View spacer = new View(this);
+                    LinearLayout.LayoutParams spLp = new LinearLayout.LayoutParams(0, cardH, 1f);
+                    spLp.leftMargin = gap / 2;
+                    spacer.setLayoutParams(spLp);
+                    row.addView(spacer);
+                    continue;
+                }
+
+                final int styleId = styles[idx];
+                FrameLayout card = new FrameLayout(this);
+                LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(0, cardH, 1f);
+                if (col == 0) cardLp.rightMargin = gap / 2;
+                else cardLp.leftMargin = gap / 2;
+                card.setLayoutParams(cardLp);
+                card.setClickable(true);
+                card.setFocusable(true);
+
+                ClockStyleView thumb = new ClockStyleView(this);
+                FrameLayout.LayoutParams thumbLp = new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                );
+                thumb.setLayoutParams(thumbLp);
+                thumb.configure(styleId, accent, use24, false, true, false, true);
+                card.addView(thumb);
+
+                TextView label = new TextView(this);
+                label.setText(Prefs.STYLE_NAMES[styleId]);
+                label.setTextSize(9f);
+                label.setTextColor(Color.argb(145, 220, 225, 235));
+                FrameLayout.LayoutParams labelLp = new FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.WRAP_CONTENT,
+                        FrameLayout.LayoutParams.WRAP_CONTENT
+                );
+                labelLp.gravity = Gravity.TOP | Gravity.START;
+                labelLp.setMargins(Math.round(8 * d), Math.round(5 * d), 0, 0);
+                label.setLayoutParams(labelLp);
+                card.addView(label);
+
+                card.setOnClickListener(v -> {
+                    Prefs.setClockStyle(this, styleId);
+                    updateStyleCardSelection();
+                    applyAccentAndPreview();
+                    restartPreviewTicker();
+                });
+
+                styleCards.add(card);
+                styleCardIds.add(styleId);
+                styleThumbViews.add(thumb);
+                row.addView(card);
+            }
+
+            stylePickerContainer.addView(row);
+        }
+    }
+
+    private void updateStyleCardSelection() {
+        float d = getResources().getDisplayMetrics().density;
+        int selected = Prefs.getClockStyle(this);
+        for (int i = 0; i < styleCards.size(); i++) {
+            boolean active = (styleCardIds.get(i) == selected);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setShape(GradientDrawable.RECTANGLE);
+            bg.setCornerRadius(14f * d);
+            bg.setColor(Color.BLACK);
+            if (active) {
+                bg.setStroke(Math.round(2f * d), Color.parseColor("#60A5FA"));
+            } else {
+                bg.setStroke(Math.round(1f * d), Color.parseColor("#24242E"));
+            }
+            styleCards.get(i).setBackground(bg);
+        }
     }
 
     private void buildColorSwatches() {
@@ -259,7 +399,7 @@ public class MainActivity extends Activity {
         bindRowToggle(R.id.rowDoubleTap, switchDoubleTap, v -> Prefs.setDoubleTapToClose(this, v));
         bindRowToggle(R.id.row24Hour, switch24Hour, v -> {
             Prefs.set24Hour(this, v);
-            updatePreviewClock();
+            applyAccentAndPreview();
         });
         bindRowToggle(R.id.rowShowSeconds, switchShowSeconds, v -> {
             Prefs.setShowSeconds(this, v);
@@ -288,8 +428,7 @@ public class MainActivity extends Activity {
                 if (fromUser) {
                     Prefs.setBrightness(MainActivity.this, val);
                 }
-                // Reflect brightness gently on preview alpha (0.35..1.0)
-                previewContent.setAlpha(0.32f + 0.68f * (val / 100f));
+                previewClockView.setAlpha(0.32f + 0.68f * (val / 100f));
             }
 
             @Override
@@ -391,47 +530,27 @@ public class MainActivity extends Activity {
 
     private void applyAccentAndPreview() {
         int accent = Prefs.getAccentColor(this);
-        previewTime.setTextColor(accent);
-        previewAccentBar.setBackgroundColor(accent);
-        previewBatteryIcon.setAccentColor(accent);
+        int style = Prefs.getClockStyle(this);
+        boolean use24 = Prefs.is24Hour(this);
+        boolean showSec = Prefs.isShowSeconds(this);
+        boolean showDate = Prefs.isShowDate(this);
+        boolean showBat = Prefs.isShowBattery(this);
+
+        previewClockView.configure(style, accent, use24, showSec, showDate, showBat, false);
+        tvPreviewStyleName.setText(Prefs.STYLE_NAMES[style].toUpperCase());
+
+        for (int i = 0; i < styleThumbViews.size(); i++) {
+            int sid = styleCardIds.get(i);
+            styleThumbViews.get(i).configure(sid, accent, use24, false, true, false, true);
+        }
 
         ColorStateList accentList = ColorStateList.valueOf(accent);
         seekBrightness.setProgressTintList(accentList);
         seekBrightness.setThumbTintList(accentList);
         tvBrightnessValue.setTextColor(accent);
 
-        boolean showDate = Prefs.isShowDate(this);
-        boolean showBattery = Prefs.isShowBattery(this);
-        boolean showSeconds = Prefs.isShowSeconds(this);
-
-        previewDate.setVisibility(showDate ? View.VISIBLE : View.GONE);
-        previewBatteryRow.setVisibility(showBattery ? View.VISIBLE : View.GONE);
-        previewAccentBar.setVisibility((showDate || showBattery) ? View.VISIBLE : View.GONE);
-        previewSeconds.setVisibility(showSeconds ? View.VISIBLE : View.GONE);
-
         int b = Prefs.getBrightness(this);
-        previewContent.setAlpha(0.32f + 0.68f * (b / 100f));
-        updatePreviewClock();
-    }
-
-    private void updatePreviewClock() {
-        Date now = new Date();
-        boolean use24 = Prefs.is24Hour(this);
-        SimpleDateFormat timeFmt = new SimpleDateFormat(use24 ? "HH:mm" : "h:mm", Locale.getDefault());
-        previewTime.setText(timeFmt.format(now));
-
-        if (use24) {
-            previewAmPm.setVisibility(View.GONE);
-        } else {
-            previewAmPm.setVisibility(View.VISIBLE);
-            previewAmPm.setText(new SimpleDateFormat("a", Locale.getDefault()).format(now).toUpperCase(Locale.getDefault()));
-        }
-        if (Prefs.isShowSeconds(this)) {
-            previewSeconds.setText(new SimpleDateFormat("ss", Locale.getDefault()).format(now));
-        }
-        if (Prefs.isShowDate(this)) {
-            previewDate.setText(new SimpleDateFormat("EEEE · MMM d", Locale.getDefault()).format(now).toUpperCase(Locale.getDefault()));
-        }
+        previewClockView.setAlpha(0.32f + 0.68f * (b / 100f));
     }
 
     private void updatePreviewBattery(Intent intent) {
@@ -442,8 +561,7 @@ public class MainActivity extends Activity {
         boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING
                 || status == BatteryManager.BATTERY_STATUS_FULL;
         int percent = (level >= 0 && scale > 0) ? Math.round(level * 100f / scale) : 85;
-        previewBatteryIcon.setBatteryState(percent, charging);
-        previewBatteryText.setText(charging ? percent + "% · Charging" : percent + "%");
+        previewClockView.setBatteryState(percent, charging);
     }
 
     private void updatePermissionStatus() {
@@ -532,6 +650,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         syncMasterState();
+        updateStyleCardSelection();
         updatePermissionStatus();
         applyAccentAndPreview();
         restartPreviewTicker();
