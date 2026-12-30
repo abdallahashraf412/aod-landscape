@@ -88,6 +88,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        EventLog.add(this, "clock opened");
         configureWindow();
         setRequestedOrientation(Prefs.toScreenOrientation(Prefs.getOrientationMode(this)));
         setContentView(R.layout.activity_aod);

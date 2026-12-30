@@ -31,6 +31,7 @@
             android:textColor="@color/text_primary"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:id="@+id/tvAppTitle"
             android:text="Tech Dose AOD"
             android:fontFamily="sans-serif-medium"
             android:letterSpacing="-0.019999999552965164" />

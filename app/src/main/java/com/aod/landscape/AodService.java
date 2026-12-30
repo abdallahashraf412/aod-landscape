@@ -34,6 +34,13 @@ public class AodService extends Service {
     private boolean receiverRegistered;
     private long lastScreenOffTime;
 
+    private final Runnable checkLaunched = () -> {
+        if (Prefs.isAodOpen) return;
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        boolean fullScreen = Build.VERSION.SDK_INT < 34 || (nm != null && nm.canUseFullScreenIntent());
+        EventLog.add(this, "clock did not open, using notification (full screen=" + fullScreen + ")");
+        showTriggerNotification();
+    };
     private final Runnable launchWhenClear = this::checkPocketThenLaunch;
     /** Used when the proximity sensor gives no reading in time. */
     private final Runnable sensorTimeout = () -> {
@@ -48,7 +55,7 @@ public class AodService extends Service {
                 onScreenOff();
             } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
                 cancelPendingLaunch();
-                cancelTriggerNotification();
+                if (Prefs.isAodOpen) cancelTriggerNotification();
             } else if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
                 onUnlocked();
             }
@@ -79,6 +86,7 @@ public class AodService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
+        EventLog.add(this, "service started");
         proximity = new Proximity(this);
         createChannels();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -115,6 +123,7 @@ public class AodService extends Service {
 
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        EventLog.add(this, "app removed from recents");
         scheduleRestart();
         super.onTaskRemoved(rootIntent);
     }
@@ -131,6 +140,8 @@ public class AodService extends Service {
 
     @Override
     public void onDestroy() {
+        EventLog.add(this, "service destroyed");
+        handler.removeCallbacks(checkLaunched);
         scheduleRestart();
         cancelPendingLaunch();
         cancelTriggerNotification();
@@ -145,6 +156,7 @@ public class AodService extends Service {
     }
 
     private void onScreenOff() {
+        EventLog.add(this, "screen off (clock open=" + Prefs.isAodOpen + ")");
         cancelPendingLaunch();
         // The user pressed power while the clock was showing: let the screen stay off.
         if (Prefs.isAodOpen) {
@@ -182,6 +194,7 @@ public class AodService extends Service {
             handler.removeCallbacks(sensorTimeout);
             proximity.stop();
             if (!covered) launchAod();
+            else EventLog.add(this, "skipped: proximity sensor covered");
         }, handler);
         if (listening) handler.postDelayed(sensorTimeout, 600);
         else launchAod();
@@ -196,6 +209,7 @@ public class AodService extends Service {
         if (!Prefs.isEnabled(this)) return;
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null && pm.isInteractive() && Prefs.isAodOpen) return;
+        EventLog.add(this, "launching (overlay=" + Settings.canDrawOverlays(this) + ")");
         if (!Settings.canDrawOverlays(this)) {
             showTriggerNotification();
             return;
@@ -204,8 +218,11 @@ public class AodService extends Service {
             startActivity(new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
         } catch (RuntimeException e) {
-            showTriggerNotification();
+            EventLog.add(this, "launch error: " + e.getClass().getSimpleName());
         }
+        // Some phones drop a background launch without an error, so check and try another way.
+        handler.removeCallbacks(checkLaunched);
+        handler.postDelayed(checkLaunched, 1200);
     }
 
     private void createChannels() {

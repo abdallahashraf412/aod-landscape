@@ -2,6 +2,7 @@ package com.aod.landscape;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.NotificationManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -94,6 +95,15 @@ public class MainActivity extends Activity {
         buildColorSwatches();
         setupListeners();
         loadStateToUi();
+        findViewById(R.id.tvAppTitle).setOnLongClickListener(v -> {
+            String log = EventLog.read(this);
+            new AlertDialog.Builder(this)
+                    .setTitle("Background log")
+                    .setMessage(log.isEmpty() ? "Empty" : log)
+                    .setPositiveButton("Close", null)
+                    .show();
+            return true;
+        });
         // Only when opened from the launcher, not from the notification or the clock screen.
         if (state == null && Intent.ACTION_MAIN.equals(getIntent().getAction())) {
             addContentView(new SplashView(this), new ViewGroup.LayoutParams(-1, -1));
@@ -174,6 +184,16 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void requestFullScreenAccess() {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT < 34 || nm == null || nm.canUseFullScreenIntent()) return;
+        try {
+            startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                    Uri.parse("package:" + getPackageName())));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     private void setupListeners() {
         previewCard.setOnClickListener(v -> openAodNow());
         findViewById(R.id.btnOpenAod).setOnClickListener(v -> openAodNow());
@@ -185,6 +205,7 @@ public class MainActivity extends Activity {
                 requestNotificationPermission();
                 AodService.start(this);
                 requestBatteryExemption();
+                requestFullScreenAccess();
                 if (!Settings.canDrawOverlays(this)) {
                     Toast.makeText(this, "Allow “Display over other apps” so AOD can open by itself",
                             Toast.LENGTH_LONG).show();
