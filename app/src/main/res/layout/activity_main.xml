@@ -1,0 +1,587 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootScroll"
+    android:background="@color/oled_black"
+    android:scrollbars="none"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:overScrollMode="never">
+  <LinearLayout
+      android:orientation="vertical"
+      android:paddingTop="24dp"
+      android:paddingBottom="36dp"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:paddingStart="20dp"
+      android:paddingEnd="20dp">
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp">
+      <LinearLayout
+          android:orientation="vertical"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1">
+        <TextView
+            android:textSize="26sp"
+            android:textColor="@color/text_primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="AOD Landscape"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="-0.019999999552965164" />
+        <TextView
+            android:textSize="13sp"
+            android:textColor="@color/text_secondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Always-On Display · Bedside Clock" />
+      </LinearLayout>
+      <TextView
+          android:textSize="11sp"
+          android:textStyle="bold"
+          android:textColor="@color/text_secondary"
+          android:id="@+id/tvStatusBadge"
+          android:background="@drawable/bg_status_pill"
+          android:paddingTop="6dp"
+          android:paddingBottom="6dp"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="● OFF"
+          android:paddingStart="12dp"
+          android:paddingEnd="12dp"
+          android:letterSpacing="0.07999999821186066" />
+    </LinearLayout>
+    <FrameLayout
+        android:id="@+id/previewCard"
+        android:background="@drawable/bg_preview_frame"
+        android:focusable="true"
+        android:clickable="true"
+        android:layout_width="match_parent"
+        android:layout_height="196dp"
+        android:layout_marginBottom="16dp"
+        android:foreground="@drawable/bg_ripple_row">
+      <com.aod.landscape.ClockStyleView
+          android:id="@+id/previewClockView"
+          android:padding="12dp"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent" />
+      <TextView
+          android:textSize="9sp"
+          android:textColor="@color/text_secondary"
+          android:layout_gravity="bottom|start"
+          android:id="@+id/tvPreviewStyleName"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_margin="12dp"
+          android:text="CLASSIC MINIMAL"
+          android:letterSpacing="0.10000000149011612" />
+      <TextView
+          android:textSize="9sp"
+          android:textColor="@color/text_muted"
+          android:layout_gravity="bottom|end"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_margin="12dp"
+          android:text="TAP TO OPEN"
+          android:letterSpacing="0.10000000149011612" />
+    </FrameLayout>
+    <LinearLayout
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:id="@+id/masterSwitchCard"
+        android:background="@drawable/bg_card"
+        android:paddingTop="18dp"
+        android:paddingBottom="18dp"
+        android:focusable="true"
+        android:clickable="true"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="18dp">
+      <LinearLayout
+          android:orientation="vertical"
+          android:layout_width="0dp"
+          android:layout_height="wrap_content"
+          android:layout_weight="1"
+          android:layout_marginEnd="14dp">
+        <TextView
+            android:textSize="17sp"
+            android:textColor="@color/text_primary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Enable AOD Landscape"
+            android:fontFamily="sans-serif-medium" />
+        <TextView
+            android:textSize="12sp"
+            android:textColor="@color/text_secondary"
+            android:id="@+id/tvMasterSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="Switch on to arm landscape AOD when locked" />
+      </LinearLayout>
+      <Switch
+          android:id="@+id/switchMaster"
+          style="@style/AodSwitch" />
+    </LinearLayout>
+    <LinearLayout
+        android:gravity="center"
+        android:orientation="horizontal"
+        android:id="@+id/btnOpenAod"
+        android:background="@drawable/bg_btn_primary"
+        android:focusable="true"
+        android:clickable="true"
+        android:layout_width="match_parent"
+        android:layout_height="54dp"
+        android:layout_marginBottom="4dp">
+      <ImageView
+          android:layout_width="20dp"
+          android:layout_height="20dp"
+          android:src="@drawable/ic_open_aod"
+          android:contentDescription="@null"
+          android:layout_marginEnd="10dp" />
+      <TextView
+          android:textSize="15sp"
+          android:textColor="#ff0a0a0d"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Open AOD Landscape Now"
+          android:fontFamily="sans-serif-medium" />
+    </LinearLayout>
+    <TextView
+        android:id="@+id/tvTapHint"
+        android:textSize="11sp"
+        android:textColor="@color/text_muted"
+        android:gravity="center"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:layout_marginBottom="4dp"
+        android:text="Tap screen inside AOD to reveal the close switch · or double-tap" />
+    <TextView
+        android:text="Clock Styles"
+        style="@style/SectionLabel" />
+    <LinearLayout
+        android:orientation="vertical"
+        android:id="@+id/stylePickerContainer"
+        android:background="@drawable/bg_card"
+        android:paddingTop="14dp"
+        android:paddingBottom="10dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp" />
+    <TextView
+        android:text="Behavior"
+        style="@style/SectionLabel" />
+    <LinearLayout
+        android:orientation="vertical"
+        android:background="@drawable/bg_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+      <LinearLayout
+          android:id="@+id/rowAutoScreenOff"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="Auto-open on screen off"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Launch landscape clock when pressing power"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/switchAutoScreenOff"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowChargingOnly"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="Only while charging"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Like StandBy mode when plugged in"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/switchChargingOnly"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowDoubleTap"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="Double-tap to close"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Quickly exit AOD by tapping twice"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/switchDoubleTap"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:orientation="vertical"
+          android:paddingTop="14dp"
+          android:paddingBottom="16dp"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:paddingStart="18dp"
+          android:paddingEnd="18dp">
+        <TextView
+            android:layout_marginBottom="10dp"
+            android:text="Landscape orientation"
+            style="@style/SettingTitle" />
+        <LinearLayout
+            android:orientation="horizontal"
+            android:background="@drawable/bg_status_pill"
+            android:padding="3dp"
+            android:layout_width="match_parent"
+            android:layout_height="38dp">
+          <TextView
+              android:textSize="13sp"
+              android:textColor="@color/text_primary"
+              android:gravity="center"
+              android:id="@+id/btnOrientAuto"
+              android:focusable="true"
+              android:clickable="true"
+              android:layout_width="0dp"
+              android:layout_height="match_parent"
+              android:text="Auto"
+              android:layout_weight="1"
+              android:fontFamily="sans-serif-medium" />
+          <TextView
+              android:textSize="13sp"
+              android:textColor="@color/text_secondary"
+              android:gravity="center"
+              android:id="@+id/btnOrientLeft"
+              android:focusable="true"
+              android:clickable="true"
+              android:layout_width="0dp"
+              android:layout_height="match_parent"
+              android:text="Left"
+              android:layout_weight="1"
+              android:fontFamily="sans-serif-medium" />
+          <TextView
+              android:textSize="13sp"
+              android:textColor="@color/text_secondary"
+              android:gravity="center"
+              android:id="@+id/btnOrientRight"
+              android:focusable="true"
+              android:clickable="true"
+              android:layout_width="0dp"
+              android:layout_height="match_parent"
+              android:text="Right"
+              android:layout_weight="1"
+              android:fontFamily="sans-serif-medium" />
+        </LinearLayout>
+      </LinearLayout>
+    </LinearLayout>
+    <TextView
+        android:text="Display"
+        style="@style/SectionLabel" />
+    <LinearLayout
+        android:orientation="vertical"
+        android:background="@drawable/bg_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+      <LinearLayout
+          android:id="@+id/row24Hour"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="24-hour clock"
+            android:layout_weight="1"
+            style="@style/SettingTitle" />
+        <Switch
+            android:id="@+id/switch24Hour"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowShowSeconds"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="Show seconds"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Uses slightly more battery"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/switchShowSeconds"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowShowDate"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="Show day &amp; date"
+            android:layout_weight="1"
+            style="@style/SettingTitle" />
+        <Switch
+            android:id="@+id/switchShowDate"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowShowBattery"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="Show battery level"
+            android:layout_weight="1"
+            style="@style/SettingTitle" />
+        <Switch
+            android:id="@+id/switchShowBattery"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowBurnIn"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="OLED burn-in protection"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Gently shifts clock position each minute"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <Switch
+            android:id="@+id/switchBurnIn"
+            style="@style/AodSwitch" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:orientation="vertical"
+          android:paddingTop="14dp"
+          android:paddingBottom="14dp"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:paddingStart="18dp"
+          android:paddingEnd="18dp">
+        <LinearLayout
+            android:orientation="horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp">
+          <TextView
+              android:layout_width="0dp"
+              android:layout_height="wrap_content"
+              android:text="Clock brightness"
+              android:layout_weight="1"
+              style="@style/SettingTitle" />
+          <TextView
+              android:textSize="13sp"
+              android:textColor="@color/accent_default"
+              android:id="@+id/tvBrightnessValue"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:text="45%"
+              android:fontFeatureSettings="tnum" />
+        </LinearLayout>
+        <SeekBar
+            android:id="@+id/seekBrightness"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="95"
+            android:progress="40"
+            android:progressTint="@color/accent_default"
+            android:progressBackgroundTint="#ff32323d"
+            android:thumbTint="@color/accent_default" />
+      </LinearLayout>
+      <View
+          style="@style/Divider" />
+      <LinearLayout
+          android:orientation="vertical"
+          android:paddingTop="14dp"
+          android:paddingBottom="18dp"
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
+          android:paddingStart="18dp"
+          android:paddingEnd="18dp">
+        <TextView
+            android:layout_marginBottom="12dp"
+            android:text="Clock color"
+            style="@style/SettingTitle" />
+        <LinearLayout
+            android:gravity="start|center_vertical"
+            android:orientation="horizontal"
+            android:id="@+id/colorSwatchRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+      </LinearLayout>
+    </LinearLayout>
+    <TextView
+        android:id="@+id/labelPermissions"
+        android:text="Permissions"
+        style="@style/SectionLabel" />
+    <LinearLayout
+        android:orientation="vertical"
+        android:id="@+id/cardPermissions"
+        android:background="@drawable/bg_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+      <LinearLayout
+          android:id="@+id/rowPermOverlay"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="Display over other apps"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Required to auto-open AOD when screen locks"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <TextView
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/accent_default"
+            android:id="@+id/tvPermOverlayStatus"
+            android:background="@drawable/bg_btn_secondary"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Allow"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
+      </LinearLayout>
+      <View
+          android:id="@+id/dividerPermNotif"
+          style="@style/Divider" />
+      <LinearLayout
+          android:id="@+id/rowPermNotif"
+          android:focusable="true"
+          android:clickable="true"
+          style="@style/SettingRow">
+        <LinearLayout
+            android:orientation="vertical"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginEnd="12dp">
+          <TextView
+              android:text="Notifications"
+              style="@style/SettingTitle" />
+          <TextView
+              android:text="Shows silent Open / Turn Off switch in shade"
+              style="@style/SettingSubtitle" />
+        </LinearLayout>
+        <TextView
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/accent_default"
+            android:id="@+id/tvPermNotifStatus"
+            android:background="@drawable/bg_btn_secondary"
+            android:paddingTop="6dp"
+            android:paddingBottom="6dp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Allow"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp" />
+      </LinearLayout>
+    </LinearLayout>
+    <LinearLayout
+        android:orientation="vertical"
+        android:background="@drawable/bg_card"
+        android:padding="18dp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp">
+      <TextView
+          android:textSize="14sp"
+          android:textColor="@color/text_primary"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:text="Quick Settings Switch"
+          android:fontFamily="sans-serif-medium" />
+      <TextView
+          android:textSize="12sp"
+          android:textColor="@color/text_secondary"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_marginTop="4dp"
+          android:text="Swipe down twice on your phone, tap Edit, and drag the AOD Landscape tile into your Quick Settings to toggle it on or off anytime."
+          android:lineSpacingExtra="2dp" />
+    </LinearLayout>
+  </LinearLayout>
+</ScrollView>

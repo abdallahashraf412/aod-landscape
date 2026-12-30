@@ -1,0 +1,22 @@
+<resources>
+    <color name="accent_amber">#ffffab40</color>
+    <color name="accent_default">#ff90caf9</color>
+    <color name="accent_dim">#ffb0b3b8</color>
+    <color name="accent_emerald">#ff69f0ae</color>
+    <color name="accent_rose">#ffff8a80</color>
+    <color name="accent_white">#ffffffff</color>
+    <color name="border_subtle">#ff26262e</color>
+    <color name="control_bar_bg">#cc141418</color>
+    <color name="oled_black">#ff000000</color>
+    <color name="status_active_bg">#2269f0ae</color>
+    <color name="status_inactive_bg">#ff1e1e24</color>
+    <color name="surface_card">#ff121216</color>
+    <color name="surface_elevated">#ff1c1c22</color>
+    <color name="surface_preview">#ff050507</color>
+    <color name="switch_thumb_off">#ff9a9aa6</color>
+    <color name="switch_thumb_on">#ff0a0a0d</color>
+    <color name="switch_track_off">#ff2c2c35</color>
+    <color name="text_muted">#ff636370</color>
+    <color name="text_primary">#fff5f5f7</color>
+    <color name="text_secondary">#ff9a9aa6</color>
+</resources>

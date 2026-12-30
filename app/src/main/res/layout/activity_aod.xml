@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/aodRoot"
+    android:background="@color/oled_black"
+    android:focusable="true"
+    android:clickable="true"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:keepScreenOn="true">
+  <FrameLayout
+      android:id="@+id/clockContainer"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent">
+    <com.aod.landscape.ClockStyleView
+        android:id="@+id/aodClockView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+  </FrameLayout>
+  <View
+      android:id="@+id/dimOverlay"
+      android:background="#ff000000"
+      android:focusable="false"
+      android:clickable="false"
+      android:layout_width="match_parent"
+      android:layout_height="match_parent"
+      android:alpha="0" />
+  <TextView
+      android:textSize="12sp"
+      android:textColor="#99ffffff"
+      android:layout_gravity="top|center_horizontal"
+      android:id="@+id/tvHint"
+      android:visibility="gone"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="18dp"
+      android:text="Flip switch off to close AOD · Double-tap screen anytime"
+      android:alpha="0" />
+  <LinearLayout
+      android:gravity="center_vertical"
+      android:layout_gravity="bottom|center_horizontal"
+      android:orientation="horizontal"
+      android:id="@+id/controlBar"
+      android:background="@drawable/bg_control_pill"
+      android:visibility="gone"
+      android:layout_width="wrap_content"
+      android:layout_height="56dp"
+      android:layout_marginBottom="24dp"
+      android:alpha="0"
+      android:paddingStart="18dp"
+      android:paddingEnd="10dp"
+      android:elevation="8dp">
+    <TextView
+        android:textSize="13sp"
+        android:textStyle="bold"
+        android:textColor="@color/text_primary"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="AOD"
+        android:layout_marginEnd="10dp"
+        android:letterSpacing="0.07999999821186066" />
+    <Switch
+        android:id="@+id/switchAodOpen"
+        android:checked="true"
+        style="@style/AodSwitch" />
+    <View
+        android:background="#33ffffff"
+        android:layout_width="1dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginEnd="12dp" />
+    <SeekBar
+        android:id="@+id/seekAodBrightness"
+        android:layout_width="110dp"
+        android:layout_height="wrap_content"
+        android:max="95"
+        android:progress="40"
+        android:progressTint="@color/accent_default"
+        android:progressBackgroundTint="#44ffffff"
+        android:thumbTint="@color/accent_default" />
+    <View
+        android:background="#33ffffff"
+        android:layout_width="1dp"
+        android:layout_height="24dp"
+        android:layout_marginStart="10dp"
+        android:layout_marginEnd="6dp" />
+    <ImageButton
+        android:id="@+id/btnStyle"
+        android:background="@drawable/bg_ripple_row"
+        android:padding="9dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_style"
+        android:contentDescription="Switch clock style" />
+    <ImageButton
+        android:id="@+id/btnRotate"
+        android:background="@drawable/bg_ripple_row"
+        android:padding="9dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_rotate"
+        android:contentDescription="Rotate landscape orientation" />
+    <ImageButton
+        android:id="@+id/btnSettings"
+        android:background="@drawable/bg_ripple_row"
+        android:padding="9dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_settings"
+        android:contentDescription="Open settings" />
+    <ImageButton
+        android:id="@+id/btnCloseAod"
+        android:background="@drawable/bg_ripple_row"
+        android:padding="9dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:src="@drawable/ic_close"
+        android:contentDescription="Close AOD" />
+  </LinearLayout>
+</FrameLayout>

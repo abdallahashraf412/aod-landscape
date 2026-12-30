@@ -1,0 +1,76 @@
+package com.aod.landscape;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
+import android.graphics.Color;
+import android.text.format.DateFormat;
+
+final class Prefs {
+    static final String[] STYLE_NAMES = {"Classic Minimal", "Cyber Blue", "Ember Orange", "Chrome Silver",
+            "Sunset Script", "Electric Script", "Neon Lime", "Coral Amber", "Mint Cyan", "Violet Slate", "Analog Combo"};
+    static final int[] PALETTE_COLORS = {Color.parseColor("#90CAF9"), Color.parseColor("#FFFFFF"),
+            Color.parseColor("#69F0AE"), Color.parseColor("#FFAB40"), Color.parseColor("#FF8A80"), Color.parseColor("#B0B3B8")};
+    static final String[] PALETTE_NAMES = {"Ice Blue", "Pure White", "Emerald", "Amber", "Coral", "Minimal Dim"};
+
+    /** True while the AOD screen is showing (stays true when the screen is turned off over it). */
+    static volatile boolean isAodOpen = false;
+
+    private Prefs() {}
+
+    private static SharedPreferences sp(Context c) {
+        return c.getApplicationContext().getSharedPreferences("aod_landscape_prefs", Context.MODE_PRIVATE);
+    }
+
+    private static boolean bool(Context c, String k, boolean d) { return sp(c).getBoolean(k, d); }
+    private static void put(Context c, String k, boolean v) { sp(c).edit().putBoolean(k, v).apply(); }
+    private static void put(Context c, String k, int v) { sp(c).edit().putInt(k, v).apply(); }
+
+    static boolean isEnabled(Context c) { return bool(c, "enabled", false); }
+    static void setEnabled(Context c, boolean v) { put(c, "enabled", v); }
+    static boolean isAutoOnScreenOff(Context c) { return bool(c, "auto_screen_off", true); }
+    static void setAutoOnScreenOff(Context c, boolean v) { put(c, "auto_screen_off", v); }
+    static boolean isChargingOnly(Context c) { return bool(c, "charging_only", false); }
+    static void setChargingOnly(Context c, boolean v) { put(c, "charging_only", v); }
+    static boolean isDoubleTapToClose(Context c) { return bool(c, "double_tap_close", true); }
+    static void setDoubleTapToClose(Context c, boolean v) { put(c, "double_tap_close", v); }
+    static boolean isShowSeconds(Context c) { return bool(c, "show_seconds", false); }
+    static void setShowSeconds(Context c, boolean v) { put(c, "show_seconds", v); }
+    static boolean isShowDate(Context c) { return bool(c, "show_date", true); }
+    static void setShowDate(Context c, boolean v) { put(c, "show_date", v); }
+    static boolean isShowBattery(Context c) { return bool(c, "show_battery", true); }
+    static void setShowBattery(Context c, boolean v) { put(c, "show_battery", v); }
+    static boolean isBurnInProtection(Context c) { return bool(c, "burn_in", true); }
+    static void setBurnInProtection(Context c, boolean v) { put(c, "burn_in", v); }
+    static boolean isCustomColor(Context c) { return bool(c, "custom_color", false); }
+    static void setCustomColor(Context c, boolean v) { put(c, "custom_color", v); }
+
+    static boolean is24Hour(Context c) {
+        return sp(c).contains("use_24h") ? bool(c, "use_24h", false) : DateFormat.is24HourFormat(c);
+    }
+    static void set24Hour(Context c, boolean v) { put(c, "use_24h", v); }
+
+    static int getBrightness(Context c) { return Math.max(5, Math.min(100, sp(c).getInt("brightness", 45))); }
+    static void setBrightness(Context c, int v) { put(c, "brightness", Math.max(5, Math.min(100, v))); }
+
+    static int getClockStyle(Context c) {
+        int v = sp(c).getInt("clock_style", 0);
+        return v < 0 || v >= STYLE_NAMES.length ? 0 : v;
+    }
+    static void setClockStyle(Context c, int v) { put(c, "clock_style", v < 0 || v >= STYLE_NAMES.length ? 0 : v); }
+
+    static int getColorIndex(Context c) {
+        int v = sp(c).getInt("color_index", 0);
+        return v < 0 || v >= PALETTE_COLORS.length ? 0 : v;
+    }
+    static void setColorIndex(Context c, int v) { put(c, "color_index", v < 0 || v >= PALETTE_COLORS.length ? 0 : v); }
+    static int getAccentColor(Context c) { return PALETTE_COLORS[getColorIndex(c)]; }
+
+    static int getOrientationMode(Context c) { return sp(c).getInt("orientation_mode", 0); }
+    static void setOrientationMode(Context c, int v) { put(c, "orientation_mode", v); }
+    static int toScreenOrientation(int mode) {
+        if (mode == 1) return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+        if (mode == 2) return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
+        return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+    }
+}

@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.aod.landscape'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.aod.landscape'
+        minSdk 26
+        targetSdk 35
+        versionCode 3
+        versionName '1.2.0'
+    }
+
+    // Personal sideload key: keep it out of public repos.
+    signingConfigs {
+        sideload {
+            storeFile file('sideload.keystore')
+            storePassword 'aodlandscape'
+            keyAlias 'aod'
+            keyPassword 'aodlandscape'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Without the private key (not committed), sign with the debug key.
+            signingConfig file('sideload.keystore').exists() ? signingConfigs.sideload : signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint { checkReleaseBuilds false }
+}
