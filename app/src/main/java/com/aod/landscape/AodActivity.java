@@ -130,6 +130,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        EventLog.add(this, "clock visible");
         Prefs.isAodOpen = true;
         setCovered(false);
         applyPreferences();
@@ -160,6 +161,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        EventLog.add(this, "clock hidden");
         // Left for another app (screen still on). If the screen went off, the service decides.
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null && pm.isInteractive()) Prefs.isAodOpen = false;

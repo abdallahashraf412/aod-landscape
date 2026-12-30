@@ -35,7 +35,10 @@ public class AodService extends Service {
     private long lastScreenOffTime;
 
     private final Runnable checkLaunched = () -> {
-        if (Prefs.isAodOpen) return;
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        boolean screenOn = pm != null && pm.isInteractive();
+        EventLog.add(this, "after launch: screen on=" + screenOn + ", clock open=" + Prefs.isAodOpen);
+        if (Prefs.isAodOpen && screenOn) return;
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         boolean fullScreen = Build.VERSION.SDK_INT < 34 || (nm != null && nm.canUseFullScreenIntent());
         EventLog.add(this, "clock did not open, using notification (full screen=" + fullScreen + ")");
@@ -214,6 +217,7 @@ public class AodService extends Service {
             showTriggerNotification();
             return;
         }
+        wakeScreen();
         try {
             startActivity(new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
@@ -223,6 +227,19 @@ public class AodService extends Service {
         // Some phones drop a background launch without an error, so check and try another way.
         handler.removeCallbacks(checkLaunched);
         handler.postDelayed(checkLaunched, 1200);
+    }
+
+    /** Turn the display on ourselves; some phones ignore the activity's own request. */
+    @SuppressWarnings("deprecation")
+    private void wakeScreen() {
+        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
+        if (pm == null) return;
+        try {
+            pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP,
+                    "aod:wake").acquire(3000);
+        } catch (RuntimeException e) {
+            EventLog.add(this, "could not wake screen: " + e.getClass().getSimpleName());
+        }
     }
 
     private void createChannels() {
