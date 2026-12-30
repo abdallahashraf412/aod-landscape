@@ -47,6 +47,8 @@ public class AodService extends Service {
             } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction())) {
                 cancelPendingLaunch();
                 cancelTriggerNotification();
+            } else if (Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+                onUnlocked();
             }
         }
     };
@@ -75,6 +77,7 @@ public class AodService extends Service {
         createChannels();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_USER_PRESENT);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(screenReceiver, f, Context.RECEIVER_EXPORTED);
         else registerReceiver(screenReceiver, f);
         receiverRegistered = true;
@@ -132,6 +135,15 @@ public class AodService extends Service {
         if (now - lastScreenOffTime < 1500) return;
         lastScreenOffTime = now;
         handler.postDelayed(launchWhenClear, 450);
+    }
+
+    /** Close the clock on unlock, so the next screen-off starts a fresh one. */
+    private void onUnlocked() {
+        cancelPendingLaunch();
+        cancelTriggerNotification();
+        Prefs.isAodOpen = false;
+        lastScreenOffTime = 0;
+        broadcast(this, ACTION_CLOSE_AOD);
     }
 
     private void cancelPendingLaunch() {
