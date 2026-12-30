@@ -36,11 +36,17 @@ final class SplashView extends View {
     private final Matrix matrix = new Matrix();
     private final float[] startX = new float[COUNT], startY = new float[COUNT], delay = new float[COUNT];
     private final ValueAnimator animator = ValueAnimator.ofFloat(0f, DURATION);
+    private final float[][] points = new float[3][COUNT * 2];
+    private final int[] counts = new int[3];
+    private LinearGradient gradient;
     private float time;
     private boolean finished;
 
-    SplashView(Context c) {
+    private final Runnable beforeFade;
+
+    SplashView(Context c, Runnable beforeFade) {
         super(c);
+        this.beforeFade = beforeFade;
         logo = BitmapFactory.decodeResource(getResources(), R.drawable.splash_logo);
         // Three loose clusters, in units of the view width, around the logo centre.
         float[][] clusters = {{-0.28f, -0.22f}, {-0.02f, -0.33f}, {0.27f, 0.12f}};
@@ -70,7 +76,10 @@ final class SplashView extends View {
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        animator.start();
+        // The activity's first layout is slow; start after it so no frames are skipped.
+        postOnAnimation(() -> postOnAnimation(() -> {
+            if (!finished) animator.start();
+        }));
     }
 
     @Override
@@ -83,6 +92,7 @@ final class SplashView extends View {
     private void finish() {
         if (finished) return;
         finished = true;
+        if (beforeFade != null) beforeFade.run();
         animate().alpha(0f).setDuration(300).withEndAction(() -> {
             ViewGroup parent = (ViewGroup) getParent();
             if (parent != null) parent.removeView(this);
@@ -129,27 +139,41 @@ final class SplashView extends View {
     }
 
     private void drawDots(Canvas c, float unit, float cx, float cy, float size, float hideLeftOf) {
-        float radius = Math.max(1.5f, unit * 0.0035f);
+        counts[0] = counts[1] = counts[2] = 0;
         for (int i = 0; i < COUNT; i++) {
             float tx = cx + ((i % GRID + 0.5f) / GRID - 0.5f) * size * 0.97f;
             float ty = cy + ((i / GRID + 0.5f) / GRID - 0.5f) * size * 0.97f;
-            float p = ease(progress(time, delay[i], 0.5f + delay[i]));
+            float p = smooth(progress(time, delay[i], 0.5f + delay[i]));
             float sx = cx + startX[i] * unit, sy = cy + startY[i] * unit;
             float x = sx + (tx - sx) * p, y = sy + (ty - sy) * p;
             if (x < hideLeftOf) continue;
-            dot.setColor(i % 11 == 0 ? 0xff29a9f0 : (i % 3 == 0 ? 0xffe8f2ff : 0xff86acd6));
-            c.drawCircle(x, y, radius, dot);
+            int colour = i % 11 == 0 ? 0 : (i % 3 == 0 ? 1 : 2);
+            points[colour][counts[colour]++] = x;
+            points[colour][counts[colour]++] = y;
         }
+        dot.setStrokeCap(Paint.Cap.ROUND);
+        dot.setStrokeWidth(Math.max(3f, unit * 0.007f));
+        int[] colours = {0xff29a9f0, 0xffe8f2ff, 0xff86acd6};
+        for (int k = 0; k < 3; k++) {
+            dot.setColor(colours[k]);
+            c.drawPoints(points[k], 0, counts[k], dot);
+        }
+    }
+
+    private static float smooth(float x) {
+        return x * x * (3f - 2f * x);
     }
 
     private void drawShine(Canvas c, float size, float p) {
         if (p <= 0f || p >= 1f) return;
         float band = size * 0.22f;
-        LinearGradient g = new LinearGradient(0, 0, band, band * 0.5f,
-                new int[]{0x00ffffff, 0x88ffffff, 0x00ffffff}, null, Shader.TileMode.CLAMP);
+        if (gradient == null) {
+            gradient = new LinearGradient(0, 0, band, band * 0.5f,
+                    new int[]{0x00ffffff, 0x88ffffff, 0x00ffffff}, null, Shader.TileMode.CLAMP);
+        }
         matrix.setTranslate(box.left - band + (size + band * 2) * p, box.top);
-        g.setLocalMatrix(matrix);
-        shine.setShader(g);
+        gradient.setLocalMatrix(matrix);
+        shine.setShader(gradient);
         // Paint the band only where the logo has pixels.
         int layer = c.saveLayer(box, null);
         c.drawBitmap(logo, null, box, paint);

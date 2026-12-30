@@ -106,7 +106,10 @@ public class MainActivity extends Activity {
         });
         // Only when opened from the launcher, not from the notification or the clock screen.
         if (state == null && Intent.ACTION_MAIN.equals(getIntent().getAction())) {
-            addContentView(new SplashView(this), new ViewGroup.LayoutParams(-1, -1));
+            View page = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
+            page.setVisibility(View.INVISIBLE);
+            addContentView(new SplashView(this, () -> page.setVisibility(View.VISIBLE)),
+                    new ViewGroup.LayoutParams(-1, -1));
         }
     }
 
