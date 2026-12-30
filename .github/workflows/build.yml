@@ -1,7 +1,7 @@
 name: Build APK
 on: [push, workflow_dispatch]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +19,13 @@ jobs:
         with:
           name: aod-landscape-apk
           path: app/build/outputs/apk/release/*.apk
+      - name: Publish release
+        if: github.ref == 'refs/heads/gradle-rebuild'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
+          if ! gh release view "v$version" >/dev/null 2>&1; then
+            cp app/build/outputs/apk/release/*.apk "td-aod-$version.apk"
+            gh release create "v$version" "td-aod-$version.apk" --target "$GITHUB_SHA" --title "TD AOD $version" --notes "Debug-signed test build. Uninstall any older version first." --latest
+          fi
