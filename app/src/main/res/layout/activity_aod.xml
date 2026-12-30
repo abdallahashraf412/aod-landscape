@@ -50,6 +50,7 @@
       android:paddingEnd="10dp"
       android:elevation="8dp">
     <TextView
+        android:id="@+id/tvBarLabel"
         android:textSize="13sp"
         android:textStyle="bold"
         android:textColor="@color/text_primary"
@@ -98,7 +99,7 @@
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:src="@drawable/ic_rotate"
-        android:contentDescription="Rotate landscape orientation" />
+        android:contentDescription="Change screen orientation" />
     <ImageButton
         android:id="@+id/btnSettings"
         android:background="@drawable/bg_ripple_row"

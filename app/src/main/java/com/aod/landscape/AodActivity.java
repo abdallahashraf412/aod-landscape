@@ -28,6 +28,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.Random;
+import android.content.res.Configuration;
+import android.view.ViewGroup;
 
 public class AodActivity extends Activity {
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -100,12 +102,28 @@ public class AodActivity extends Activity {
         proximity = new Proximity(this);
         setupInteractions();
         applyPreferences();
+        fitControlBar(getResources().getConfiguration());
         hideSystemBars();
         // Registered for the whole lifetime so it also arrives while the screen is off.
         IntentFilter close = new IntentFilter(AodService.ACTION_CLOSE_AOD);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(closeReceiver, close, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(closeReceiver, close);
         Prefs.isAodOpen = true;
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        fitControlBar(config);
+    }
+
+    /** The full control bar is wider than a phone held upright, so trim it in portrait. */
+    private void fitControlBar(Configuration config) {
+        boolean portrait = config.orientation == Configuration.ORIENTATION_PORTRAIT;
+        findViewById(R.id.tvBarLabel).setVisibility(portrait ? View.GONE : View.VISIBLE);
+        ViewGroup.LayoutParams p = seekBrightness.getLayoutParams();
+        p.width = Math.round((portrait ? 70 : 110) * getResources().getDisplayMetrics().density);
+        seekBrightness.setLayoutParams(p);
     }
 
     @Override
@@ -267,6 +285,7 @@ public class AodActivity extends Activity {
             int mode = (Prefs.getOrientationMode(this) + 1) % 3;
             Prefs.setOrientationMode(this, mode);
             setRequestedOrientation(Prefs.toScreenOrientation(mode));
+            Toast.makeText(this, new String[]{"Auto", "Portrait", "Landscape"}[mode], Toast.LENGTH_SHORT).show();
             resetHideTimer();
         });
         ((ImageButton) findViewById(R.id.btnSettings)).setOnClickListener(v -> {

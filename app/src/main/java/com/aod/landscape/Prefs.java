@@ -69,8 +69,8 @@ final class Prefs {
     static int getOrientationMode(Context c) { return sp(c).getInt("orientation_mode", 0); }
     static void setOrientationMode(Context c, int v) { put(c, "orientation_mode", v); }
     static int toScreenOrientation(int mode) {
-        if (mode == 1) return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-        if (mode == 2) return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
-        return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        if (mode == 1) return ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        if (mode == 2) return ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+        return ActivityInfo.SCREEN_ORIENTATION_SENSOR;
     }
 }

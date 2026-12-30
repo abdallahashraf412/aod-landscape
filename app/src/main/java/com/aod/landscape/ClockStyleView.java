@@ -87,6 +87,13 @@ public class ClockStyleView extends View {
         super.onDraw(c);
         float w = getWidth(), h = getHeight();
         if (w <= 0 || h <= 0) return;
+        // Styles are laid out for a wide box: when upright, draw in a centred one.
+        c.save();
+        if (!thumbnail && h > w) {
+            float box = w * 0.7f;
+            c.translate(0f, (h - box) * 0.5f);
+            h = box;
+        }
         long t = System.currentTimeMillis();
         cal.setTimeInMillis(t);
         now.setTime(t);
@@ -134,6 +141,7 @@ public class ClockStyleView extends View {
                 drawClassic(c, w, h, hour, min, sec);
                 break;
         }
+        c.restore();
     }
 
     // ---- colour helpers ----

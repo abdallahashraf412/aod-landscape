@@ -259,7 +259,7 @@ public class AodService extends Service {
         nm.notify(ID_TRIGGER, new Notification.Builder(this, CHANNEL_FULLSCREEN)
                 .setSmallIcon(R.drawable.ic_tile_aod)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText("Tap to open landscape AOD")
+                .setContentText("Tap to open TD AOD")
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)

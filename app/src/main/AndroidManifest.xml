@@ -40,7 +40,7 @@
         android:exported="false"
         android:excludeFromRecents="true"
         android:launchMode="singleTask"
-        android:screenOrientation="sensorLandscape"
+        android:screenOrientation="sensor"
         android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
         android:noHistory="false"
         android:showOnLockScreen="true"

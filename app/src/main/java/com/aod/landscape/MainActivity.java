@@ -288,7 +288,7 @@ public class MainActivity extends Activity {
         bg.setColor(Color.parseColor(on ? "#2269F0AE" : "#1E1E24"));
         tvStatusBadge.setBackground(bg);
         tvMasterSubtitle.setText(on ? "Active — lock phone or tap button below to open"
-                : "Switch on to arm landscape AOD when locked");
+                : "Switch on to arm the AOD when locked");
     }
 
     private float density() {
