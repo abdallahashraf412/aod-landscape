@@ -4,7 +4,9 @@ A lightweight Android Always-On Display (AOD) app designed specifically for **la
 
 ## Download
 
-Download the latest signed APK (`aod-landscape.apk`) from the [Releases](https://github.com/abdallahashraf412/aod-landscape/releases/latest) page.
+Download the latest signed APK directly: **[aod-landscape.apk (v1.0.0)](https://github.com/abdallahashraf412/aod-landscape/raw/v1.0.0/release/aod-landscape.apk)**
+
+Or browse [Releases](https://github.com/abdallahashraf412/aod-landscape/releases) and [`release/aod-landscape.apk`](release/aod-landscape.apk).
 
 - **Package:** `com.aod.landscape`
 - **Minimum Android:** 8.0 (API 26)
