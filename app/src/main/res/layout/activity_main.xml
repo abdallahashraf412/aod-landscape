@@ -466,6 +466,12 @@
             android:layout_height="48dp"
             android:text="Auto brightness"
             android:textColor="@color/text_primary" />
+        <Switch
+            android:id="@+id/switchFingerprint"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Fingerprint mode (experimental)"
+            android:textColor="@color/text_primary" />
       </LinearLayout>
       <View
           style="@style/Divider" />
