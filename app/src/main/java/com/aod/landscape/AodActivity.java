@@ -42,6 +42,7 @@ public class AodActivity extends Activity {
     private SeekBar seekBrightness;
     private GestureDetector gestures;
     private Proximity proximity;
+    static boolean visible;
     private boolean controlsVisible, receiversRegistered, ignoringSwitch, covered;
 
     private final Runnable hideControls = this::hideControls;
@@ -88,7 +89,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        EventLog.add(this, "clock opened");
+        EventLog.add(this, "clock created");
         configureWindow();
         setRequestedOrientation(Prefs.toScreenOrientation(Prefs.getOrientationMode(this)));
         setContentView(R.layout.activity_aod);
@@ -130,6 +131,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
         EventLog.add(this, "clock visible");
         Prefs.isAodOpen = true;
         setCovered(false);
@@ -139,6 +141,11 @@ public class AodActivity extends Activity {
         restartTicker();
         handler.removeCallbacks(burnIn);
         handler.postDelayed(burnIn, 60000);
+        proximity.start(near -> {
+            handler.removeCallbacks(blank);
+            if (near) handler.postDelayed(blank, 1500);
+            else setCovered(false);
+        }, handler);
     }
 
     @Override
@@ -156,6 +163,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onStop() {
         super.onStop();
+        visible = false;
         EventLog.add(this, "clock hidden");
         // Left for another app (screen still on). If the screen went off, the service decides.
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
