@@ -291,6 +291,13 @@ public class MainActivity extends Activity {
         btnAuto.setOnClickListener(v -> setOrientationMode(0));
         btnLeft.setOnClickListener(v -> setOrientationMode(1));
         btnRight.setOnClickListener(v -> setOrientationMode(2));
+        Switch auto = findViewById(R.id.switchAutoBrightness);
+        auto.setChecked(Prefs.isAutoBrightness(this));
+        seekBrightness.setEnabled(!auto.isChecked());
+        auto.setOnCheckedChangeListener((b, checked) -> {
+            Prefs.setAutoBrightness(this, checked);
+            seekBrightness.setEnabled(!checked);
+        });
         seekBrightness.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar bar, int progress, boolean fromUser) {

@@ -1,6 +1,10 @@
 package com.aod.landscape;
 
 import android.app.Activity;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.app.KeyguardManager;
 import android.content.pm.PackageManager;
 import android.widget.ImageView;
@@ -45,6 +49,24 @@ public class AodActivity extends Activity {
     private SeekBar seekBrightness;
     private GestureDetector gestures;
     private Proximity proximity;
+    private int autoLevel = -1;
+
+    /** Room light to screen level: dim in a dark room, brighter in daylight. */
+    private final SensorEventListener light = new SensorEventListener() {
+        @Override
+        public void onSensorChanged(SensorEvent e) {
+            double lux = Math.max(0f, e.values[0]);
+            int level = (int) Math.round(Math.max(5, Math.min(80, 5 + 22 * Math.log10(1 + lux))));
+            // Ignore small changes so the screen does not flicker.
+            if (autoLevel >= 0 && Math.abs(level - autoLevel) < 4) return;
+            autoLevel = level;
+            applyBrightness(level, false);
+        }
+
+        @Override
+        public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        }
+    };
     static boolean visible;
     private boolean controlsVisible, receiversRegistered, ignoringSwitch, covered;
 
@@ -141,6 +163,13 @@ public class AodActivity extends Activity {
         applyPreferences();
         hideSystemBars();
         registerSystemReceiver();
+        if (Prefs.isAutoBrightness(this)) {
+            SensorManager sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
+            Sensor sensor = sensors == null ? null : sensors.getDefaultSensor(Sensor.TYPE_LIGHT);
+            if (sensor != null) sensors.registerListener(light, sensor, SensorManager.SENSOR_DELAY_NORMAL, handler);
+        } else {
+            autoLevel = -1;
+        }
         NotificationIcons.onChange = () -> handler.post(this::showNotificationIcons);
         showNotificationIcons();
         restartTicker();
@@ -157,6 +186,8 @@ public class AodActivity extends Activity {
     protected void onPause() {
         super.onPause();
         NotificationIcons.onChange = null;
+        SensorManager sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (sensors != null) sensors.unregisterListener(light);
         proximity.stop();
         handler.removeCallbacks(blank);
         handler.removeCallbacks(tick);
@@ -350,7 +381,7 @@ public class AodActivity extends Activity {
         tvHint.setText(Prefs.isDoubleTapToClose(this)
                 ? "Flip switch off to close AOD · Double-tap screen anytime"
                 : "Flip switch off to close AOD");
-        applyBrightness(brightness, controlsVisible);
+        applyBrightness(Prefs.isAutoBrightness(this) && autoLevel >= 0 ? autoLevel : brightness, controlsVisible);
         ignoringSwitch = true;
         switchOpen.setChecked(true);
         ignoringSwitch = false;

@@ -460,6 +460,12 @@
             android:progressTint="@color/accent_default"
             android:progressBackgroundTint="#ff32323d"
             android:thumbTint="@color/accent_default" />
+        <Switch
+            android:id="@+id/switchAutoBrightness"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:text="Auto brightness"
+            android:textColor="@color/text_primary" />
       </LinearLayout>
       <View
           style="@style/Divider" />
