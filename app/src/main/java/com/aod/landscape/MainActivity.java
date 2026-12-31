@@ -104,6 +104,7 @@ public class MainActivity extends Activity {
                     .show();
             return true;
         });
+        offerKeepAlive();
         // Only when opened from the launcher, not from the notification or the clock screen.
         if (state == null && Intent.ACTION_MAIN.equals(getIntent().getAction())) {
             View page = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
@@ -195,6 +196,24 @@ public class MainActivity extends Activity {
                     Uri.parse("package:" + getPackageName())));
         } catch (RuntimeException ignored) {
         }
+    }
+
+    /** Ask the user, once per app start, to switch on the service that stops the phone freezing us. */
+    private void offerKeepAlive() {
+        String on = Settings.Secure.getString(getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (!Prefs.isEnabled(this) || (on != null && on.contains("KeepAliveService"))) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Keep the clock working")
+                .setMessage("Turn on TD AOD under Accessibility so the phone does not freeze it in the "
+                        + "background. TD AOD does not read your screen.\n\nIf it is greyed out, open the "
+                        + "app info page, tap the three dots, and allow restricted settings.")
+                .setPositiveButton("Open settings", (d, w) ->
+                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
+                .setNeutralButton("App info", (d, w) -> startActivity(new Intent(
+                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))))
+                .setNegativeButton("Not now", null)
+                .show();
     }
 
     private void setupListeners() {

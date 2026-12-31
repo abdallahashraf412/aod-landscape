@@ -9,4 +9,5 @@
     <string name="notif_text">Ready to show landscape clock when screen turns off</string>
     <string name="notif_title">TD AOD Active</string>
     <string name="tile_label">TD AOD</string>
+    <string name="keep_alive_description">Keeps TD AOD running so the clock appears when you lock the phone. It does not read the screen or what you type.</string>
 </resources>
