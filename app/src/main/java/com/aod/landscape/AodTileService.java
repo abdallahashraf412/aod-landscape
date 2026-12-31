@@ -33,7 +33,7 @@ public class AodTileService extends TileService {
         boolean on = Prefs.isEnabled(this);
         tile.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         tile.setLabel(getString(R.string.tile_label));
-        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(on ? "Active" : "Off");
+        if (Build.VERSION.SDK_INT >= 29) tile.setSubtitle(UiContext.wrap(this).getString(on ? R.string.tile_on : R.string.show_off));
         tile.updateTile();
     }
 }

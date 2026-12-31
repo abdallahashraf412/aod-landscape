@@ -20,7 +20,8 @@ final class Prefs {
     private Prefs() {}
 
     private static SharedPreferences sp(Context c) {
-        return c.getApplicationContext().getSharedPreferences("aod_landscape_prefs", Context.MODE_PRIVATE);
+        Context app = c.getApplicationContext();
+        return (app != null ? app : c).getSharedPreferences("aod_landscape_prefs", Context.MODE_PRIVATE);
     }
 
     private static boolean bool(Context c, String k, boolean d) { return sp(c).getBoolean(k, d); }
@@ -31,6 +32,12 @@ final class Prefs {
     static void setEnabled(Context c, boolean v) { put(c, "enabled", v); }
     static boolean isAutoOnScreenOff(Context c) { return bool(c, "auto_screen_off", true); }
     static void setAutoOnScreenOff(Context c, boolean v) { put(c, "auto_screen_off", v); }
+    static boolean isTimedShow(Context c) { return bool(c, "timed_show", false); }
+    static void setTimedShow(Context c, boolean v) { put(c, "timed_show", v); }
+    static int getThemeMode(Context c) { return sp(c).getInt("theme_mode", 0); }
+    static void setThemeMode(Context c, int v) { put(c, "theme_mode", v); }
+    static String getLanguage(Context c) { return sp(c).getString("language", ""); }
+    static void setLanguage(Context c, String v) { sp(c).edit().putString("language", v).apply(); }
     static boolean isChargingOnly(Context c) { return bool(c, "charging_only", false); }
     static void setChargingOnly(Context c, boolean v) { put(c, "charging_only", v); }
     static boolean isDoubleTapToClose(Context c) { return bool(c, "double_tap_close", true); }

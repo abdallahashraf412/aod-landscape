@@ -72,6 +72,40 @@ public class AodActivity extends Activity {
 
     private final Runnable hideControls = this::hideControls;
 
+    static final String EXTRA_FROM_LOCK = "from_lock";
+    private boolean timedOut;
+
+    /** Five-second mode: lock the screen, or go black if the accessibility service is off. */
+    private final Runnable timeUp = () -> {
+        EventLog.add(this, "five seconds up");
+        if (KeepAliveService.turnScreenOff()) return;
+        timedOut = true;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        aodRoot.setKeepScreenOn(false);
+        clockContainer.setVisibility(View.INVISIBLE);
+        applyBrightness(5, false);
+    };
+
+    private void startTimeLimit() {
+        handler.removeCallbacks(timeUp);
+        if (timedOut) {
+            timedOut = false;
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            aodRoot.setKeepScreenOn(true);
+            clockContainer.setVisibility(View.VISIBLE);
+            applyPreferences();
+        }
+        if (Prefs.isTimedShow(this) && getIntent().getBooleanExtra(EXTRA_FROM_LOCK, false)) {
+            handler.postDelayed(timeUp, 5000);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
@@ -173,6 +207,7 @@ public class AodActivity extends Activity {
         NotificationIcons.onChange = () -> handler.post(this::showNotificationIcons);
         showNotificationIcons();
         restartTicker();
+        startTimeLimit();
         handler.removeCallbacks(burnIn);
         handler.postDelayed(burnIn, 60000);
         proximity.start(near -> {
@@ -190,6 +225,7 @@ public class AodActivity extends Activity {
         if (sensors != null) sensors.unregisterListener(light);
         proximity.stop();
         handler.removeCallbacks(blank);
+        handler.removeCallbacks(timeUp);
         handler.removeCallbacks(tick);
         handler.removeCallbacks(burnIn);
         handler.removeCallbacks(hideControls);
@@ -290,7 +326,9 @@ public class AodActivity extends Activity {
             }
         });
         aodRoot.setOnTouchListener((v, e) -> {
-            if (!covered) gestures.onTouchEvent(e);
+            // A touch on the blacked-out screen brings the clock back for another five seconds.
+            if (timedOut && e.getAction() == MotionEvent.ACTION_DOWN) startTimeLimit();
+            else if (!covered) gestures.onTouchEvent(e);
             return true;
         });
         switchOpen.setOnCheckedChangeListener((b, checked) -> {

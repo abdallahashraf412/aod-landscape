@@ -46,7 +46,7 @@ public class MainActivity extends Activity {
             btnAuto, btnLeft, btnRight, tvPermOverlay, tvPermNotif, tvTapHint;
     private ClockStyleView preview;
     private LinearLayout stylePicker, swatchRow;
-    private Switch swMaster, swAuto, swCharging, swDoubleTap, sw24, swSeconds, swDate, swBattery, swBurnIn;
+    private Switch swMaster, swCharging, swDoubleTap, sw24, swSeconds, swDate, swBattery, swBurnIn;
     private SeekBar seekBrightness;
     private View previewCard, rowOverlay, rowNotif, dividerNotif;
 
@@ -76,9 +76,26 @@ public class MainActivity extends Activity {
     };
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(UiContext.wrap(base));
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putBoolean("askedKeepAlive", askedKeepAlive);
+        out.putBoolean("askedNotifications", askedNotifications);
+    }
+
+    @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (state != null) {
+            askedKeepAlive = state.getBoolean("askedKeepAlive");
+            askedNotifications = state.getBoolean("askedNotifications");
+        }
         setContentView(R.layout.activity_main);
+        applyGlass(findViewById(android.R.id.content));
         findViewById(R.id.rootScroll).setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 android.graphics.Insets i = insets.getInsets(
@@ -93,14 +110,15 @@ public class MainActivity extends Activity {
         bindViews();
         buildStylePicker();
         buildColorSwatches();
+        setupAppearance();
         setupListeners();
         loadStateToUi();
         findViewById(R.id.tvAppTitle).setOnLongClickListener(v -> {
             String log = EventLog.read(this);
             new AlertDialog.Builder(this)
-                    .setTitle("Background log")
-                    .setMessage(log.isEmpty() ? "Empty" : log)
-                    .setPositiveButton("Close", null)
+                    .setTitle(R.string.log_title)
+                    .setMessage(log.isEmpty() ? getString(R.string.log_empty) : log)
+                    .setPositiveButton(R.string.close, null)
                     .show();
             return true;
         });
@@ -119,6 +137,7 @@ public class MainActivity extends Activity {
         syncMasterState();
         updateStyleSelection();
         updatePermissionStatus();
+        updateShowUi();
         applyPreview();
         restartPreviewTicker();
         if (receiversRegistered) return;
@@ -156,7 +175,6 @@ public class MainActivity extends Activity {
         tvPreviewStyleName = findViewById(R.id.tvPreviewStyleName);
         stylePicker = findViewById(R.id.stylePickerContainer);
         swMaster = findViewById(R.id.switchMaster);
-        swAuto = findViewById(R.id.switchAutoScreenOff);
         swCharging = findViewById(R.id.switchChargingOnly);
         swDoubleTap = findViewById(R.id.switchDoubleTap);
         sw24 = findViewById(R.id.switch24Hour);
@@ -209,15 +227,13 @@ public class MainActivity extends Activity {
         if (askedKeepAlive) return;
         askedKeepAlive = true;
         new AlertDialog.Builder(this)
-                .setTitle("Keep the clock working")
-                .setMessage("Turn on TD AOD under Accessibility so the phone does not freeze it in the "
-                        + "background. TD AOD does not read your screen.\n\nIf it is greyed out, open the "
-                        + "app info page, tap the three dots, and allow restricted settings.")
-                .setPositiveButton("Open settings", (d, w) ->
+                .setTitle(R.string.keep_title)
+                .setMessage(R.string.keep_body)
+                .setPositiveButton(R.string.open_settings, (d, w) ->
                         startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .setNeutralButton("App info", (d, w) -> startActivity(new Intent(
+                .setNeutralButton(R.string.app_info, (d, w) -> startActivity(new Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))))
-                .setNegativeButton("Not now", null)
+                .setNegativeButton(R.string.not_now, null)
                 .show();
     }
 
@@ -234,12 +250,11 @@ public class MainActivity extends Activity {
         if (askedNotifications || (on != null && on.contains(getPackageName() + "/"))) return;
         askedNotifications = true;
         new AlertDialog.Builder(this)
-                .setTitle("Notification icons")
-                .setMessage("Allow notification access to show app icons on the clock. Only the app icon is "
-                        + "shown, never the message.")
-                .setPositiveButton("Open settings", (d, w) ->
+                .setTitle(R.string.icons_title)
+                .setMessage(R.string.icons_body)
+                .setPositiveButton(R.string.open_settings, (d, w) ->
                         startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
-                .setNegativeButton("Not now", null)
+                .setNegativeButton(R.string.not_now, null)
                 .show();
     }
 
@@ -256,7 +271,7 @@ public class MainActivity extends Activity {
                 requestBatteryExemption();
                 requestFullScreenAccess();
                 if (!Settings.canDrawOverlays(this)) {
-                    Toast.makeText(this, "Allow “Display over other apps” so AOD can open by itself",
+                    Toast.makeText(this, R.string.overlay_toast,
                             Toast.LENGTH_LONG).show();
                 }
             } else {
@@ -264,7 +279,9 @@ public class MainActivity extends Activity {
             }
             syncMasterState();
         });
-        row(R.id.rowAutoScreenOff, swAuto, v -> Prefs.setAutoOnScreenOff(this, v));
+        findViewById(R.id.btnShowAlways).setOnClickListener(v -> setShowMode(0));
+        findViewById(R.id.btnShowTimed).setOnClickListener(v -> setShowMode(1));
+        findViewById(R.id.btnShowOff).setOnClickListener(v -> setShowMode(2));
         row(R.id.rowChargingOnly, swCharging, v -> Prefs.setChargingOnly(this, v));
         row(R.id.rowDoubleTap, swDoubleTap, v -> {
             Prefs.setDoubleTapToClose(this, v);
@@ -328,7 +345,6 @@ public class MainActivity extends Activity {
     private void loadStateToUi() {
         bindingUi = true;
         swMaster.setChecked(Prefs.isEnabled(this));
-        swAuto.setChecked(Prefs.isAutoOnScreenOff(this));
         swCharging.setChecked(Prefs.isChargingOnly(this));
         swDoubleTap.setChecked(Prefs.isDoubleTapToClose(this));
         sw24.setChecked(Prefs.is24Hour(this));
@@ -343,14 +359,76 @@ public class MainActivity extends Activity {
         updateTapHint();
         syncMasterState();
         updateOrientationUi();
+        updateShowUi();
         applyPreview();
         updatePermissionStatus();
     }
 
+    private void applyGlass(View v) {
+        if ("glass".equals(v.getTag())) v.setBackground(new GlassDrawable(this, 24));
+        else if ("glass_pill".equals(v.getTag())) v.setBackground(new GlassDrawable(this, 20));
+        if (v instanceof ViewGroup) {
+            ViewGroup g = (ViewGroup) v;
+            for (int i = 0; i < g.getChildCount(); i++) applyGlass(g.getChildAt(i));
+        }
+    }
+
+    private void setupAppearance() {
+        int[] ids = {R.id.btnThemeSystem, R.id.btnThemeLight, R.id.btnThemeDark};
+        for (int i = 0; i < ids.length; i++) {
+            final int mode = i;
+            TextView b = findViewById(ids[i]);
+            styleSegment(b, Prefs.getThemeMode(this) == mode);
+            b.setOnClickListener(v -> {
+                if (Prefs.getThemeMode(this) == mode) return;
+                Prefs.setThemeMode(this, mode);
+                recreate();
+            });
+        }
+        boolean arabic = "ar".equals(getResources().getConfiguration().getLocales().get(0).getLanguage());
+        TextView language = findViewById(R.id.btnLanguage);
+        language.setText(arabic ? "EN" : "ع");
+        language.setContentDescription(arabic ? "English" : "العربية");
+        language.setOnClickListener(v -> {
+            Prefs.setLanguage(this, arabic ? "en" : "ar");
+            // Restart the service so its notification changes language too.
+            if (Prefs.isEnabled(this)) {
+                stopService(new Intent(this, AodService.class));
+                AodService.start(this);
+            }
+            recreate();
+        });
+    }
+
+    /** 0 always, 1 five seconds, 2 off. */
+    private void setShowMode(int mode) {
+        Prefs.setAutoOnScreenOff(this, mode != 2);
+        Prefs.setTimedShow(this, mode == 1);
+        updateShowUi();
+        if (mode == 1 && !keepAliveOn()) {
+            askedKeepAlive = false;
+            offerKeepAlive();
+        }
+    }
+
+    private void updateShowUi() {
+        int mode = !Prefs.isAutoOnScreenOff(this) ? 2 : Prefs.isTimedShow(this) ? 1 : 0;
+        styleSegment(findViewById(R.id.btnShowAlways), mode == 0);
+        styleSegment(findViewById(R.id.btnShowTimed), mode == 1);
+        styleSegment(findViewById(R.id.btnShowOff), mode == 2);
+        ((TextView) findViewById(R.id.tvShowHint)).setText(mode == 2 ? R.string.show_hint_off
+                : mode == 0 ? R.string.show_hint_always
+                : keepAliveOn() ? R.string.show_hint_timed : R.string.show_hint_timed_noacc);
+    }
+
+    private boolean keepAliveOn() {
+        String on = Settings.Secure.getString(getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        return on != null && on.contains(getPackageName() + "/");
+    }
+
     private void updateTapHint() {
-        tvTapHint.setText(Prefs.isDoubleTapToClose(this)
-                ? "Tap screen inside AOD to reveal the close switch · or double-tap"
-                : "Tap screen inside AOD to reveal the close switch");
+        tvTapHint.setText(Prefs.isDoubleTapToClose(this) ? R.string.hint_double : R.string.hint_single);
     }
 
     private void openAodNow() {
@@ -363,14 +441,13 @@ public class MainActivity extends Activity {
         bindingUi = true;
         swMaster.setChecked(on);
         bindingUi = false;
-        tvStatusBadge.setText(on ? "● ACTIVE" : "○ OFF");
-        tvStatusBadge.setTextColor(Color.parseColor(on ? "#69F0AE" : "#9A9AA6"));
+        tvStatusBadge.setText(on ? R.string.badge_on : R.string.badge_off);
+        tvStatusBadge.setTextColor(getColor(on ? R.color.status_on_text : R.color.text_secondary));
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(12f * density());
-        bg.setColor(Color.parseColor(on ? "#2269F0AE" : "#1E1E24"));
+        bg.setColor(getColor(on ? R.color.status_active_bg : R.color.segment_track));
         tvStatusBadge.setBackground(bg);
-        tvMasterSubtitle.setText(on ? "Active — lock phone or tap button below to open"
-                : "Switch on to arm the AOD when locked");
+        tvMasterSubtitle.setText(on ? R.string.master_on : R.string.master_off);
     }
 
     private float density() {
@@ -382,11 +459,11 @@ public class MainActivity extends Activity {
         styleCards.clear();
         styleIds.clear();
         thumbs.clear();
-        addHeader("Big Clock Styles");
+        addHeader(getString(R.string.head_big));
         addRows(new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9});
-        addHeader("Combination & Minimal");
+        addHeader(getString(R.string.head_minimal));
         addRows(new int[]{10, 0});
-        addHeader("Dial & Stacked");
+        addHeader(getString(R.string.head_dial));
         addRows(new int[]{11, 12, 13});
         updateStyleSelection();
     }
@@ -396,7 +473,7 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(title);
         t.setTextSize(12f);
-        t.setTextColor(Color.parseColor("#9A9AA6"));
+        t.setTextColor(getColor(R.color.text_secondary));
         t.setLetterSpacing(0.04f);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMargins(Math.round(6 * d), Math.round((styleCards.isEmpty() ? 2 : 6) * d), 0, Math.round(8 * d));
@@ -463,7 +540,7 @@ public class MainActivity extends Activity {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(14f * d);
             bg.setColor(0xff000000);
-            bg.setStroke(Math.round((on ? 2 : 1) * d), Color.parseColor(on ? "#60A5FA" : "#24242E"));
+            bg.setStroke(Math.round((on ? 2.5f : 1) * d), on ? getColor(R.color.accent_default) : 0x33888899);
             styleCards.get(i).setBackground(bg);
         }
     }
@@ -485,7 +562,7 @@ public class MainActivity extends Activity {
             GradientDrawable ringBg = new GradientDrawable();
             ringBg.setShape(GradientDrawable.OVAL);
             ringBg.setColor(on ? Color.argb(30, Color.red(color), Color.green(color), Color.blue(color)) : 0);
-            ringBg.setStroke(Math.round((on ? 2.5f : 1f) * d), on ? color : Color.parseColor("#2A2A34"));
+            ringBg.setStroke(Math.round((on ? 2.5f : 1f) * d), getColor(on ? R.color.text_primary : R.color.border_subtle));
             ring.setBackground(ringBg);
             holder.addView(ring, new FrameLayout.LayoutParams(Math.round(40 * d), Math.round(40 * d), Gravity.CENTER));
             View dot = new View(this);
@@ -522,10 +599,10 @@ public class MainActivity extends Activity {
             thumbs.get(i).setCustomColor(custom);
             thumbs.get(i).configure(styleIds.get(i), accent, h24, false, true, false, true);
         }
-        ColorStateList tint = ColorStateList.valueOf(accent);
+        ColorStateList tint = ColorStateList.valueOf(getColor(R.color.accent_default));
         seekBrightness.setProgressTintList(tint);
         seekBrightness.setThumbTintList(tint);
-        tvBrightnessValue.setTextColor(accent);
+        tvBrightnessValue.setTextColor(getColor(R.color.accent_default));
         preview.setAlpha(Prefs.getBrightness(this) / 100f * 0.68f + 0.32f);
     }
 
@@ -550,12 +627,12 @@ public class MainActivity extends Activity {
         if (on) {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(9f * density());
-            bg.setColor(Color.parseColor("#2E2E3A"));
+            bg.setColor(getColor(R.color.segment_on));
             v.setBackground(bg);
         } else {
             v.setBackground(null);
         }
-        v.setTextColor(Color.parseColor(on ? "#F5F5F7" : "#8A8A98"));
+        v.setTextColor(getColor(on ? R.color.text_primary : R.color.text_secondary));
     }
 
     private void updatePermissionStatus() {
@@ -574,10 +651,10 @@ public class MainActivity extends Activity {
     private void badge(TextView v, boolean granted) {
         GradientDrawable bg = new GradientDrawable();
         bg.setCornerRadius(12f * density());
-        v.setText(granted ? "Granted" : "Allow");
-        v.setTextColor(Color.parseColor(granted ? "#69F0AE" : "#90CAF9"));
-        bg.setColor(Color.parseColor(granted ? "#2269F0AE" : "#1C1C24"));
-        if (!granted) bg.setStroke(Math.round(density()), Color.parseColor("#383846"));
+        v.setText(granted ? R.string.granted : R.string.allow);
+        v.setTextColor(getColor(granted ? R.color.status_on_text : R.color.accent_default));
+        bg.setColor(getColor(granted ? R.color.status_active_bg : R.color.segment_on));
+        if (!granted) bg.setStroke(Math.round(density()), getColor(R.color.border_subtle));
         v.setBackground(bg);
     }
 

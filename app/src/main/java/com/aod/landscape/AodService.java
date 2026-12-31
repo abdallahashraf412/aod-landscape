@@ -89,9 +89,14 @@ public class AodService extends Service {
     }
 
     @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(UiContext.wrap(base));
+    }
+
+    @Override
     public void onCreate() {
         super.onCreate();
-        EventLog.add(this, "service started (1.15.0)");
+        EventLog.add(this, "service started (1.16.0)");
         proximity = new Proximity(this);
         createChannels();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -222,7 +227,7 @@ public class AodService extends Service {
             return;
         }
         try {
-            startActivity(new Intent(this, AodActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+            startActivity(new Intent(this, AodActivity.class).putExtra(AodActivity.EXTRA_FROM_LOCK, true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_USER_ACTION));
         } catch (RuntimeException e) {
             showTriggerNotification();
@@ -251,6 +256,7 @@ public class AodService extends Service {
     private PendingIntent aodPendingIntent(int request) {
         Intent i = new Intent(this, AodActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (request == 200) i.putExtra(AodActivity.EXTRA_FROM_LOCK, true);
         return PendingIntent.getActivity(this, request, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -280,7 +286,7 @@ public class AodService extends Service {
         nm.notify(ID_TRIGGER, new Notification.Builder(this, CHANNEL_FULLSCREEN)
                 .setSmallIcon(R.drawable.ic_tile_aod)
                 .setContentTitle(getString(R.string.app_name))
-                .setContentText("Tap to open TD AOD")
+                .setContentText(getString(R.string.open_now))
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)

@@ -1,0 +1,23 @@
+<resources>
+    <color name="accent_default">#ff90caf9</color>
+    <color name="on_accent">#ff0a0a0d</color>
+    <color name="page_bg">#ff07070c</color>
+    <color name="text_primary">#fff5f5f7</color>
+    <color name="text_secondary">#ffb4b4c2</color>
+    <color name="text_muted">#ff8a8a99</color>
+    <color name="border_subtle">#1fffffff</color>
+    <color name="glass_fill_top">#2bffffff</color>
+    <color name="glass_fill_bottom">#0fffffff</color>
+    <color name="glass_rim">#8cffffff</color>
+    <color name="glass_rim_faint">#14ffffff</color>
+    <color name="switch_thumb_off">#ffb4b4c2</color>
+    <color name="switch_track_off">#33ffffff</color>
+    <color name="switch_track_stroke">#40ffffff</color>
+    <color name="seek_track">#33ffffff</color>
+    <color name="segment_track">#33000000</color>
+    <color name="segment_on">#33ffffff</color>
+    <color name="blob_1">#cc2f5bd0</color>
+    <color name="blob_2">#aa7a2fb8</color>
+    <color name="blob_3">#8810877a</color>
+    <color name="status_on_text">#ff69f0ae</color>
+</resources>
