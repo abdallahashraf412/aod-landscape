@@ -8,7 +8,8 @@ import android.text.format.DateFormat;
 
 final class Prefs {
     static final String[] STYLE_NAMES = {"Classic Minimal", "Cyber Blue", "Ember Orange", "Chrome Silver",
-            "Sunset Script", "Electric Script", "Neon Lime", "Coral Amber", "Mint Cyan", "Violet Slate", "Analog Combo"};
+            "Sunset Script", "Electric Script", "Neon Lime", "Coral Amber", "Mint Cyan", "Violet Slate", "Analog Combo",
+            "Bubble Stack", "Chronograph", "Half Dial"};
     static final int[] PALETTE_COLORS = {Color.parseColor("#90CAF9"), Color.parseColor("#FFFFFF"),
             Color.parseColor("#69F0AE"), Color.parseColor("#FFAB40"), Color.parseColor("#FF8A80"), Color.parseColor("#B0B3B8")};
     static final String[] PALETTE_NAMES = {"Ice Blue", "Pure White", "Emerald", "Amber", "Coral", "Minimal Dim"};

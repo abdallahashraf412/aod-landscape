@@ -386,6 +386,8 @@ public class MainActivity extends Activity {
         addRows(new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9});
         addHeader("Combination & Minimal");
         addRows(new int[]{10, 0});
+        addHeader("Dial & Stacked");
+        addRows(new int[]{11, 12, 13});
         updateStyleSelection();
     }
 

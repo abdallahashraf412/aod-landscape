@@ -89,7 +89,7 @@ public class ClockStyleView extends View {
         if (w <= 0 || h <= 0) return;
         // Styles are laid out for a wide box: when upright, draw in a centred one.
         c.save();
-        if (!thumbnail && h > w) {
+        if (!thumbnail && h > w && style < 11) {
             float box = w * 0.7f;
             c.translate(0f, (h - box) * 0.5f);
             h = box;
@@ -136,6 +136,15 @@ public class ClockStyleView extends View {
                 break;
             case 10:
                 drawAnalog(c, w, h, hourOfDay, hour, min, sec);
+                break;
+            case 11:
+                drawBubble(c, w, h, hour, min);
+                break;
+            case 12:
+                drawChrono(c, w, h, hour, min, sec);
+                break;
+            case 13:
+                drawHalfDial(c, w, h, hour, min, sec);
                 break;
             default:
                 drawClassic(c, w, h, hour, min, sec);
@@ -684,5 +693,180 @@ public class ClockStyleView extends View {
             c.drawRoundRect(rect, half * 0.3f, half * 0.3f, holePaint);
         }
         c.restore();
+    }
+
+    // ---- stacked and dial styles (11-13) ----
+
+    private static final int SOFT_GREY = 0xff9ca3af;
+
+    private int mainColor() {
+        return customColor ? accentColor : Color.WHITE;
+    }
+
+    private String dayLine(boolean withBattery) {
+        String s = showDate ? new SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(now) : "";
+        if (withBattery && showBattery) s += (s.isEmpty() ? "" : "  \u00b7  ") + batteryPercent + "%";
+        return s;
+    }
+
+    private void label(Canvas c, String text, float x, float y, float size, int color, Paint.Align align) {
+        subPaint.setTypeface(FontCache.oswald(getContext()));
+        subPaint.setFontFeatureSettings(null);
+        subPaint.setTextAlign(align);
+        subPaint.setTextSize(size);
+        subPaint.setColor(color);
+        c.drawText(text, x, y, subPaint);
+        subPaint.setTextAlign(Paint.Align.CENTER);
+    }
+
+    /** One puffy digit, centred on (x, y), with a black edge so overlapping digits stay apart. */
+    private void bubbleDigit(Canvas c, String d, float x, float y, float height, int color) {
+        textPaint.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        textPaint.setTextSkewX(0f);
+        textPaint.setShader(null);
+        textPaint.setLetterSpacing(0f);
+        textPaint.setTextSize(100f);
+        textPaint.getTextBounds("0", 0, 1, bounds);
+        textPaint.setTextSize(100f * height / Math.max(1, bounds.height()));
+        textPaint.getTextBounds(d, 0, 1, bounds);
+        float left = x - bounds.exactCenterX(), base = y - bounds.exactCenterY();
+        textPaint.setStrokeJoin(Paint.Join.ROUND);
+        textPaint.setStyle(Paint.Style.STROKE);
+        textPaint.setStrokeWidth(height * 0.2f);
+        textPaint.setColor(Color.BLACK);
+        c.drawText(d, left, base, textPaint);
+        textPaint.setStyle(Paint.Style.FILL_AND_STROKE);
+        textPaint.setStrokeWidth(height * 0.11f);
+        textPaint.setColor(color);
+        c.drawText(d, left, base, textPaint);
+        textPaint.setStyle(Paint.Style.FILL);
+        textPaint.setStrokeWidth(0f);
+    }
+
+    private void drawBubble(Canvas c, float w, float h, int hour, int min) {
+        float u = Math.min(w, h / 1.15f);
+        float cx = w * 0.5f, cy = h * 0.5f - 0.08f * u;
+        float height = 0.36f * u;
+        bubbleDigit(c, String.valueOf(hour / 10), cx - 0.16f * u, cy - 0.19f * u, height, mainColor());
+        bubbleDigit(c, String.valueOf(hour % 10), cx + 0.11f * u, cy - 0.19f * u, height, SOFT_GREY);
+        bubbleDigit(c, String.valueOf(min / 10), cx - 0.09f * u, cy + 0.19f * u, height, SOFT_GREY);
+        bubbleDigit(c, String.valueOf(min % 10), cx + 0.18f * u, cy + 0.19f * u, height, mainColor());
+        label(c, dayLine(true), cx, cy + 0.55f * u, 0.045f * u, SOFT_GREY, Paint.Align.CENTER);
+    }
+
+    /** A line from the centre; angle in degrees clockwise from twelve. */
+    private void spoke(Canvas c, float cx, float cy, double degrees, float from, float to, float width, int color) {
+        double a = Math.toRadians(degrees - 90);
+        float cos = (float) Math.cos(a), sin = (float) Math.sin(a);
+        linePaint.setStyle(Paint.Style.STROKE);
+        linePaint.setStrokeCap(Paint.Cap.ROUND);
+        linePaint.setStrokeWidth(Math.max(1f, width));
+        linePaint.setColor(color);
+        c.drawLine(cx + cos * from, cy + sin * from, cx + cos * to, cy + sin * to, linePaint);
+    }
+
+    private void needle(Canvas c, float cx, float cy, double degrees, float length, float half, int color) {
+        digitPath.reset();
+        digitPath.moveTo(cx - half * 0.3f, cy + length * 0.1f);
+        digitPath.lineTo(cx - half, cy - length * 0.1f);
+        digitPath.lineTo(cx, cy - length);
+        digitPath.lineTo(cx + half, cy - length * 0.1f);
+        digitPath.lineTo(cx + half * 0.3f, cy + length * 0.1f);
+        digitPath.close();
+        shapePaint.setShader(null);
+        shapePaint.setStyle(Paint.Style.FILL);
+        shapePaint.setColor(color);
+        c.save();
+        c.rotate((float) degrees, cx, cy);
+        c.drawPath(digitPath, shapePaint);
+        c.restore();
+    }
+
+    private void ring(Canvas c, float cx, float cy, float r, float width, int color) {
+        linePaint.setStyle(Paint.Style.STROKE);
+        linePaint.setStrokeWidth(Math.max(1f, width));
+        linePaint.setColor(color);
+        c.drawCircle(cx, cy, r, linePaint);
+    }
+
+    private void drawChrono(Canvas c, float w, float h, int hour, int min, int sec) {
+        float u = Math.min(w, h / 1.1f);
+        float r = 0.42f * u, cx = w * 0.5f, cy = h * 0.5f - 0.05f * u;
+        for (int i = 0; i < 60; i++) {
+            boolean major = i % 5 == 0;
+            spoke(c, cx, cy, i * 6, r * (major ? 0.93f : 0.97f), r, r * (major ? 0.01f : 0.005f),
+                    major ? Color.WHITE : 0x55ffffff);
+        }
+        float sub = 0.24f * r, off = 0.45f * r;
+        // Seconds on the left.
+        ring(c, cx - off, cy, sub, r * 0.004f, 0x55ffffff);
+        for (int i = 0; i < 12; i++) spoke(c, cx - off, cy, i * 30, sub * 0.86f, sub, r * 0.006f, 0x99ffffff);
+        spoke(c, cx - off, cy, sec * 6, 0, sub * 0.85f, r * 0.008f, Color.WHITE);
+        // Battery on the right.
+        ring(c, cx + off, cy, sub, r * 0.004f, 0x55ffffff);
+        if (showBattery) {
+            rect.set(cx + off - sub * 0.86f, cy - sub * 0.86f, cx + off + sub * 0.86f, cy + sub * 0.86f);
+            linePaint.setStyle(Paint.Style.STROKE);
+            linePaint.setStrokeWidth(r * 0.016f);
+            linePaint.setColor(mainColor());
+            c.drawArc(rect, -90, 3.6f * batteryPercent, false, linePaint);
+            label(c, batteryPercent + "%", cx + off, cy + sub * 0.12f, sub * 0.32f, Color.WHITE, Paint.Align.CENTER);
+        }
+        // Weekday at the bottom, Monday on top.
+        float by = cy + off;
+        ring(c, cx, by, sub, r * 0.004f, 0x55ffffff);
+        String[] days = {"M", "T", "W", "T", "F", "S", "S"};
+        int today = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7;
+        for (int i = 0; i < 7; i++) {
+            double a = Math.toRadians(i * 360.0 / 7 - 90);
+            label(c, days[i], cx + (float) Math.cos(a) * sub * 0.74f,
+                    by + (float) Math.sin(a) * sub * 0.74f + sub * 0.09f, sub * 0.22f,
+                    i == today ? Color.WHITE : 0x77ffffff, Paint.Align.CENTER);
+        }
+        spoke(c, cx, by, today * 360.0 / 7, 0, sub * 0.55f, r * 0.008f, Color.WHITE);
+
+        needle(c, cx, cy, (hour % 12) * 30 + min * 0.5, r * 0.52f, r * 0.028f, mainColor());
+        needle(c, cx, cy, min * 6 + sec * 0.1, r * 0.86f, r * 0.02f, SOFT_GREY);
+        shapePaint.setColor(Color.WHITE);
+        c.drawCircle(cx, cy, r * 0.024f, shapePaint);
+        shapePaint.setColor(Color.BLACK);
+        c.drawCircle(cx, cy, r * 0.01f, shapePaint);
+        label(c, dayLine(false).toUpperCase(Locale.getDefault()), cx, cy + r * 1.36f, r * 0.085f,
+                SOFT_GREY, Paint.Align.CENTER);
+    }
+
+    private void drawHalfDial(Canvas c, float w, float h, int hour, int min, int sec) {
+        float u = Math.min(w, h / 1.1f);
+        float left = (w - u) * 0.5f, cy = h * 0.5f, r = 0.43f * u, cx = left + 1f;
+        rect.set(cx - r, cy - r, cx + r, cy + r);
+        linePaint.setStyle(Paint.Style.STROKE);
+        linePaint.setStrokeWidth(Math.max(1f, u * 0.002f));
+        linePaint.setColor(0x66ffffff);
+        c.drawArc(rect, -90, 180, false, linePaint);
+        // The half circle stands for a full turn: twelve at the top, twelve again at the bottom.
+        for (int i = 0; i <= 12; i++) {
+            boolean major = i % 3 == 0;
+            spoke(c, cx, cy, i * 15, r * (major ? 0.92f : 0.96f), r, u * (major ? 0.003f : 0.002f),
+                    major ? Color.WHITE : 0x88ffffff);
+        }
+        String[] marks = {"12", "3", "6", "9"};
+        for (int i = 0; i < 4; i++) {
+            double a = Math.toRadians(i * 45 + 8 - 90);
+            label(c, marks[i], cx + (float) Math.cos(a) * r * 0.85f, cy + (float) Math.sin(a) * r * 0.85f,
+                    u * 0.028f, SOFT_GREY, Paint.Align.CENTER);
+        }
+        spoke(c, cx, cy, min * 3, 0, r * 0.9f, u * 0.003f, SOFT_GREY);
+        spoke(c, cx, cy, ((hour % 12) * 60 + min) * 0.25, 0, r * 0.96f, u * 0.005f, mainColor());
+        shapePaint.setShader(null);
+        shapePaint.setStyle(Paint.Style.FILL);
+        shapePaint.setColor(Color.WHITE);
+        double a = Math.toRadians(sec * 3 - 90);
+        c.drawCircle(cx + (float) Math.cos(a) * r * 1.07f, cy + (float) Math.sin(a) * r * 1.07f, u * 0.008f, shapePaint);
+
+        float right = left + u * 0.92f;
+        label(c, String.format(Locale.US, "%02d", hour), right, cy - u * 0.02f, u * 0.36f, mainColor(), Paint.Align.RIGHT);
+        label(c, String.format(Locale.US, "%02d", min), right, cy + u * 0.31f, u * 0.36f, SOFT_GREY, Paint.Align.RIGHT);
+        label(c, dayLine(true).toUpperCase(Locale.getDefault()), right, cy + u * 0.42f, u * 0.035f,
+                SOFT_GREY, Paint.Align.RIGHT);
     }
 }

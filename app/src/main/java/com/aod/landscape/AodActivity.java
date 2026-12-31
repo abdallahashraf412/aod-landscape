@@ -423,7 +423,7 @@ public class AodActivity extends Activity {
     }
 
     private boolean needsSecondTick() {
-        return Prefs.isShowSeconds(this) || Prefs.getClockStyle(this) == 10;
+        return Prefs.isShowSeconds(this) || Prefs.getClockStyle(this) == 10 || Prefs.getClockStyle(this) >= 12;
     }
 
     private void restartTicker() {

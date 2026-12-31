@@ -91,7 +91,7 @@ public class AodService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        EventLog.add(this, "service started (1.12.0)");
+        EventLog.add(this, "service started (1.13.0)");
         proximity = new Proximity(this);
         createChannels();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
