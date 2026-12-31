@@ -1,6 +1,9 @@
 package com.aod.landscape;
 
 import android.app.Activity;
+import android.app.KeyguardManager;
+import android.content.pm.PackageManager;
+import android.widget.ImageView;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -138,6 +141,8 @@ public class AodActivity extends Activity {
         applyPreferences();
         hideSystemBars();
         registerSystemReceiver();
+        NotificationIcons.onChange = () -> handler.post(this::showNotificationIcons);
+        showNotificationIcons();
         restartTicker();
         handler.removeCallbacks(burnIn);
         handler.postDelayed(burnIn, 60000);
@@ -151,6 +156,7 @@ public class AodActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        NotificationIcons.onChange = null;
         proximity.stop();
         handler.removeCallbacks(blank);
         handler.removeCallbacks(tick);
@@ -248,8 +254,7 @@ public class AodActivity extends Activity {
 
             @Override
             public boolean onSingleTapConfirmed(MotionEvent e) {
-                if (controlsVisible) hideControls();
-                else showControls();
+                askToUnlock();
                 return true;
             }
         });
@@ -300,6 +305,36 @@ public class AodActivity extends Activity {
             closeAod();
         });
         ((ImageButton) findViewById(R.id.btnCloseAod)).setOnClickListener(v -> closeAod());
+    }
+
+    /** One tap brings up the system unlock screen, where the fingerprint sensor is active. */
+    private void askToUnlock() {
+        KeyguardManager keyguard = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (keyguard == null || !keyguard.isKeyguardLocked()) return;
+        keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override
+            public void onDismissSucceeded() {
+                closeAod();
+            }
+        });
+    }
+
+    private void showNotificationIcons() {
+        LinearLayout row = findViewById(R.id.notificationRow);
+        row.removeAllViews();
+        float d = getResources().getDisplayMetrics().density;
+        for (String app : NotificationIcons.waitingApps()) {
+            if (row.getChildCount() == 7) break;
+            try {
+                ImageView icon = new ImageView(this);
+                icon.setImageDrawable(getPackageManager().getApplicationIcon(app));
+                LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Math.round(30 * d), Math.round(30 * d));
+                p.setMargins(Math.round(7 * d), 0, Math.round(7 * d), 0);
+                row.addView(icon, p);
+            } catch (PackageManager.NameNotFoundException ignored) {
+                // Removed since it posted.
+            }
+        }
     }
 
     private void applyPreferences() {

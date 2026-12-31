@@ -104,7 +104,6 @@ public class MainActivity extends Activity {
                     .show();
             return true;
         });
-        offerKeepAlive();
         // Only when opened from the launcher, not from the notification or the clock screen.
         if (state == null && Intent.ACTION_MAIN.equals(getIntent().getAction())) {
             View page = ((ViewGroup) findViewById(android.R.id.content)).getChildAt(0);
@@ -202,7 +201,13 @@ public class MainActivity extends Activity {
     private void offerKeepAlive() {
         String on = Settings.Secure.getString(getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-        if (!Prefs.isEnabled(this) || (on != null && on.contains("KeepAliveService"))) return;
+        if (!Prefs.isEnabled(this)) return;
+        if (on != null && on.contains("KeepAliveService")) {
+            offerNotificationIcons();
+            return;
+        }
+        if (askedKeepAlive) return;
+        askedKeepAlive = true;
         new AlertDialog.Builder(this)
                 .setTitle("Keep the clock working")
                 .setMessage("Turn on TD AOD under Accessibility so the phone does not freeze it in the "
@@ -212,6 +217,28 @@ public class MainActivity extends Activity {
                         startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
                 .setNeutralButton("App info", (d, w) -> startActivity(new Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))))
+                .setNegativeButton("Not now", null)
+                .show();
+    }
+
+    private boolean askedKeepAlive, askedNotifications;
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) offerKeepAlive();
+    }
+
+    private void offerNotificationIcons() {
+        String on = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
+        if (askedNotifications || (on != null && on.contains(getPackageName() + "/"))) return;
+        askedNotifications = true;
+        new AlertDialog.Builder(this)
+                .setTitle("Notification icons")
+                .setMessage("Allow notification access to show app icons on the clock. Only the app icon is "
+                        + "shown, never the message.")
+                .setPositiveButton("Open settings", (d, w) ->
+                        startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)))
                 .setNegativeButton("Not now", null)
                 .show();
     }
