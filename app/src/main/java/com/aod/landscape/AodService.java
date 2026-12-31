@@ -91,7 +91,7 @@ public class AodService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        EventLog.add(this, "service started (1.14.0)");
+        EventLog.add(this, "service started (1.15.0)");
         proximity = new Proximity(this);
         createChannels();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
@@ -160,11 +160,6 @@ public class AodService extends Service {
     }
 
     private void onScreenOff() {
-        // Power pressed while the overlay is up: just remove it and let the screen stay off.
-        if (KeepAliveService.overlay != null && KeepAliveService.overlay.isShowing()) {
-            KeepAliveService.overlay.hide();
-            return;
-        }
         handler.removeCallbacks(checkVisible);
         EventLog.add(this, "screen off (clock open=" + Prefs.isAodOpen + ")");
         cancelPendingLaunch();
@@ -186,7 +181,6 @@ public class AodService extends Service {
 
     /** Close the clock on unlock, so the next screen-off starts a fresh one. */
     private void onUnlocked() {
-        if (KeepAliveService.overlay != null) KeepAliveService.overlay.hide();
         handler.removeCallbacks(checkVisible);
         cancelPendingLaunch();
         cancelTriggerNotification();
@@ -220,10 +214,6 @@ public class AodService extends Service {
         if (!Prefs.isEnabled(this)) return;
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
         if (pm != null && pm.isInteractive() && Prefs.isAodOpen) return;
-        if (Prefs.isFingerprintMode(this) && KeepAliveService.overlay != null) {
-            KeepAliveService.overlay.show();
-            return;
-        }
         EventLog.add(this, "launching (overlay=" + Settings.canDrawOverlays(this) + ")");
         handler.removeCallbacks(checkVisible);
         handler.postDelayed(checkVisible, 1500);

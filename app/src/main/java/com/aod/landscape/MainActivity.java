@@ -291,9 +291,6 @@ public class MainActivity extends Activity {
         btnAuto.setOnClickListener(v -> setOrientationMode(0));
         btnLeft.setOnClickListener(v -> setOrientationMode(1));
         btnRight.setOnClickListener(v -> setOrientationMode(2));
-        Switch fingerprint = findViewById(R.id.switchFingerprint);
-        fingerprint.setChecked(Prefs.isFingerprintMode(this));
-        fingerprint.setOnCheckedChangeListener((b, checked) -> Prefs.setFingerprintMode(this, checked));
         Switch auto = findViewById(R.id.switchAutoBrightness);
         auto.setChecked(Prefs.isAutoBrightness(this));
         seekBrightness.setEnabled(!auto.isChecked());

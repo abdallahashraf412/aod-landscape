@@ -51,9 +51,6 @@ final class Prefs {
     }
     static void set24Hour(Context c, boolean v) { put(c, "use_24h", v); }
 
-    static boolean isFingerprintMode(Context c) { return sp(c).getBoolean("fingerprint_mode", false); }
-    static void setFingerprintMode(Context c, boolean v) { sp(c).edit().putBoolean("fingerprint_mode", v).apply(); }
-
     static boolean isAutoBrightness(Context c) { return sp(c).getBoolean("auto_brightness", true); }
     static void setAutoBrightness(Context c, boolean v) { sp(c).edit().putBoolean("auto_brightness", v).apply(); }
 

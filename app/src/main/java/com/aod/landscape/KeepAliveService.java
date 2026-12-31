@@ -8,19 +8,9 @@ import android.view.accessibility.AccessibilityEvent;
  * and the screen-off signal never arrives. It reads nothing from the screen.
  */
 public class KeepAliveService extends AccessibilityService {
-    static LockOverlay overlay;
-
-    @Override
-    public boolean onUnbind(android.content.Intent intent) {
-        if (overlay != null) overlay.hide();
-        overlay = null;
-        return super.onUnbind(intent);
-    }
-
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        overlay = new LockOverlay(this);
         EventLog.add(this, "accessibility service connected");
         if (Prefs.isEnabled(this)) AodService.start(this);
     }
