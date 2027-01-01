@@ -192,6 +192,19 @@
         android:paddingStart="12dp"
         android:paddingEnd="12dp" />
     <TextView
+        android:id="@+id/btnCustomize"
+        android:tag="glass"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:focusable="true"
+        android:clickable="true"
+        android:fontFamily="sans-serif-medium"
+        android:textColor="@color/accent_default"
+        android:textSize="15sp"
+        android:text="@string/customize" />
+    <TextView
         android:text="@string/sec_behavior"
         style="@style/SectionLabel" />
     <LinearLayout

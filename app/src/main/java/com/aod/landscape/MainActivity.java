@@ -260,6 +260,7 @@ public class MainActivity extends Activity {
 
     private void setupListeners() {
         previewCard.setOnClickListener(v -> openAodNow());
+        findViewById(R.id.btnCustomize).setOnClickListener(v -> startActivity(new Intent(this, EditActivity.class)));
         findViewById(R.id.btnOpenAod).setOnClickListener(v -> openAodNow());
         findViewById(R.id.masterSwitchCard).setOnClickListener(v -> swMaster.toggle());
         swMaster.setOnCheckedChangeListener((b, on) -> {

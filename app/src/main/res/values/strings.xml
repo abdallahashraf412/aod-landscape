@@ -78,4 +78,14 @@
     <string name="icons_title">Notification icons</string>
     <string name="icons_body">Allow notification access to show app icons on the clock. Only the app icon is shown, never the message.</string>
     <string name="overlay_toast">Allow “Display over other apps” so AOD can open by itself</string>
+    <string name="customize">Customize elements (size · position · color)</string>
+    <string name="el_time">Time</string>
+    <string name="el_date">Date</string>
+    <string name="el_battery">Battery</string>
+    <string name="el_dial">Dial</string>
+    <string name="el_greeting">Greeting</string>
+    <string name="el_notifications">Notifications</string>
+    <string name="edit_size">Size</string>
+    <string name="edit_reset">Reset</string>
+    <string name="edit_done">Done</string>
 </resources>

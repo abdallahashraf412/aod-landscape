@@ -6,6 +6,9 @@ import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.PorterDuffXfermode;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
@@ -21,6 +24,22 @@ import java.util.Locale;
 /** Draws all eleven clock faces. Styles: 0 classic, 1-3 wide, 4-6 script, 7-9 blocks, 10 analog. */
 public class ClockStyleView extends View {
     private static final int WHITE_RGB = 255;
+
+    /** Parts of a clock face that can be moved, resized and recoloured one by one. */
+    static final int TIME = 0, DATE = 1, BATTERY = 2, DIAL = 3, GREETING = 4, NOTIFICATIONS = 5;
+
+    static int[] elements(int style) {
+        switch (style) {
+            case 10: return new int[]{TIME, DATE, DIAL, GREETING, NOTIFICATIONS};
+            case 11: return new int[]{TIME, DATE, NOTIFICATIONS};
+            case 12: return new int[]{DIAL, BATTERY, DATE, NOTIFICATIONS};
+            case 13: return new int[]{TIME, DIAL, DATE, NOTIFICATIONS};
+            default: return new int[]{TIME, DATE, BATTERY, NOTIFICATIONS};
+        }
+    }
+
+    private int layerCount;
+    private boolean tinted;
 
     private int style;
     private int accentColor = Color.parseColor("#90CAF9");
@@ -153,6 +172,37 @@ public class ClockStyleView extends View {
         c.restore();
     }
 
+    // ---- per-element placement ----
+
+    /** Apply the user's offset, size and colour to what is drawn until end(); (px, py) is the element's centre. */
+    private void begin(Canvas c, int element, float px, float py) {
+        layerCount = c.getSaveCount();
+        c.save();
+        if (thumbnail) return;
+        Context context = getContext();
+        boolean portrait = getHeight() > getWidth();
+        c.translate(Prefs.getElementX(context, style, element, portrait) * getWidth(),
+                Prefs.getElementY(context, style, element, portrait) * getHeight());
+        float scale = Prefs.getElementScale(context, style, element);
+        c.scale(scale, scale, px, py);
+        int color = Prefs.getElementColor(context, style, element);
+        if (color == 0) return;
+        Paint tint = new Paint();
+        tint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+        c.saveLayer(null, tint);
+        tinted = true;
+    }
+
+    private void end(Canvas c) {
+        c.restoreToCount(layerCount);
+        tinted = false;
+    }
+
+    /** Black cut-outs must become real holes when the element is recoloured. */
+    private void punch(Paint p, boolean on) {
+        p.setXfermode(on && tinted ? new PorterDuffXfermode(PorterDuff.Mode.CLEAR) : null);
+    }
+
     // ---- colour helpers ----
 
     private static int mix(int color, int target, float f) {
@@ -221,8 +271,17 @@ public class ClockStyleView extends View {
         }
         if (!showDate && !showBattery) return;
         float size = Math.max(12f, 0.042f * h);
-        if (showDate) drawDateLine(c, 0.5f * w, y, size, Color.argb(185, WHITE_RGB, WHITE_RGB, WHITE_RGB));
-        if (showBattery) drawBattery(c, 0.5f * w, showDate ? y + 0.08f * h : y, 0.95f * size, accent, true);
+        if (showDate) {
+            begin(c, DATE, 0.5f * w, y - 0.35f * size);
+            drawDateLine(c, 0.5f * w, y, size, Color.argb(185, WHITE_RGB, WHITE_RGB, WHITE_RGB));
+            end(c);
+        }
+        if (showBattery) {
+            float batteryY = showDate ? y + 0.08f * h : y;
+            begin(c, BATTERY, 0.5f * w, batteryY);
+            drawBattery(c, 0.5f * w, batteryY, 0.95f * size, accent, true);
+            end(c);
+        }
     }
 
     private void drawBattery(Canvas c, float cx, float cy, float size, int accent, boolean withText) {
@@ -288,6 +347,8 @@ public class ClockStyleView extends View {
         float markerSize = 0.16f * size, secondsSize = 0.28f * size;
         float extra = marker.isEmpty() && seconds.isEmpty() ? 0f : 0.24f * size;
         float x = (w - (timeW + extra)) * 0.5f;
+        float timeH = bounds.height();
+        begin(c, TIME, w * 0.5f, baseline - timeH * 0.5f);
         c.drawText(time, x, baseline, textPaint);
         float sideX = x + timeW + 0.06f * size;
         if (!marker.isEmpty()) {
@@ -300,11 +361,15 @@ public class ClockStyleView extends View {
             subPaint.setColor(Color.argb(175, 255, 255, 255));
             c.drawText(seconds, sideX, baseline, subPaint);
         }
+        end(c);
         if (showDate) {
-            drawDateLine(c, w * 0.5f, baseline - bounds.height() - 0.075f * h,
-                    (thumbnail ? 0.075f : 0.042f) * h, Color.argb(200, 255, 255, 255));
+            float dateY = baseline - timeH - 0.075f * h;
+            begin(c, DATE, w * 0.5f, dateY - 0.015f * h);
+            drawDateLine(c, w * 0.5f, dateY, (thumbnail ? 0.075f : 0.042f) * h, Color.argb(200, 255, 255, 255));
+            end(c);
         }
         float lineY = baseline + 0.08f * h;
+        begin(c, BATTERY, w * 0.5f, lineY + 0.04f * h);
         if (showDate || showBattery) {
             linePaint.setColor(Color.argb(140, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor)));
             linePaint.setStrokeWidth(Math.max(1.5f, 0.006f * h));
@@ -315,6 +380,7 @@ public class ClockStyleView extends View {
             drawBattery(c, w * 0.5f, lineY + (thumbnail ? 0.12f : 0.085f) * h,
                     (thumbnail ? 0.085f : 0.045f) * h, accentColor, true);
         }
+        end(c);
     }
 
     // ---- styles 1-6 ----
@@ -338,11 +404,13 @@ public class ClockStyleView extends View {
         float x = (w - timeW) * 0.5f;
         float baseline = (thumbnail ? 0.45f : 0.47f) * h + bounds.height() * 0.48f;
         float top = baseline - bounds.height();
+        begin(c, TIME, w * 0.5f, (top + baseline) * 0.5f);
         if (!thumbnail) drawGlow(c, time, x, baseline, glow, 75, size * 0.06f);
         textPaint.setShader(new LinearGradient(x, top, x + timeW * 0.25f, baseline, colors,
                 new float[]{0f, 0.44f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         c.drawText(time, x, baseline, textPaint);
         textPaint.setShader(null);
+        end(c);
         drawFooter(c, w, h, baseline + (thumbnail ? 0.22f : 0.14f) * h, colors[1]);
     }
 
@@ -359,12 +427,14 @@ public class ClockStyleView extends View {
         float x = (w - timeW) * 0.5f;
         float baseline = (thumbnail ? 0.45f : 0.47f) * h + bounds.height() * 0.42f;
         float top = baseline - bounds.height();
+        begin(c, TIME, w * 0.5f, (top + baseline) * 0.5f);
         if (!thumbnail) drawGlow(c, time, x, baseline, glow, 60, size * 0.045f);
         textPaint.setShader(new LinearGradient(x, top, x + timeW, baseline, colors,
                 new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
         c.drawText(time, x, baseline, textPaint);
         textPaint.setShader(null);
         textPaint.setTextSkewX(0f);
+        end(c);
         drawFooter(c, w, h, baseline + (thumbnail ? 0.22f : 0.14f) * h, colors[1]);
     }
 
@@ -410,6 +480,7 @@ public class ClockStyleView extends View {
         }
         float x = (w - total) * 0.5f;
         float y = (thumbnail ? 0.44f : 0.46f) * h - 0.5f * height;
+        begin(c, TIME, w * 0.5f, y + height * 0.5f);
         for (int i = 0; i < 4; i++) {
             int[] pair = colors[i % colors.length];
             shapePaint.setStyle(Paint.Style.FILL);
@@ -428,6 +499,7 @@ public class ClockStyleView extends View {
             c.drawText(String.format(Locale.US, "%02d", sec), 0.5f * w, y + height + 0.08f * h, subPaint);
             footerY += 0.04f * h;
         }
+        end(c);
         drawFooter(c, w, h, footerY, colors[0][0]);
     }
 
@@ -446,7 +518,9 @@ public class ClockStyleView extends View {
         c.drawRoundRect(rect, radius * unit, radius * unit, p);
     }
     private void hole(Canvas c, float x, float y, float r) {
+        punch(holePaint, true);
         c.drawCircle(px(x), py(y), r * unit, holePaint);
+        punch(holePaint, false);
     }
     private void fillPath(Canvas c, Paint p) {
         digitPath.close();
@@ -613,6 +687,7 @@ public class ClockStyleView extends View {
         float cx = (w - total) * 0.5f + r;
         float cy = h * 0.5f;
 
+        begin(c, DIAL, cx, cy);
         linePaint.setStyle(Paint.Style.STROKE);
         linePaint.setStrokeCap(Paint.Cap.ROUND);
         for (int i = 0; i < 60; i++) {
@@ -654,17 +729,23 @@ public class ClockStyleView extends View {
         shapePaint.setColor(secondColor);
         c.drawCircle(cx, cy, Math.max(1.2f, r * 0.011f), shapePaint);
 
+        end(c);
+
         float tx = cx + r + gap;
         subPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         subPaint.setTextAlign(Paint.Align.LEFT);
         subPaint.setTextSize(0.29f * size);
         subPaint.setColor(Color.parseColor("#9A9AA6"));
         float y = cy - 0.26f * size;
+        begin(c, GREETING, tx + subPaint.measureText(greeting(hourOfDay)) * 0.5f, y - 0.1f * size);
         c.drawText(greeting(hourOfDay), tx, y, subPaint);
+        end(c);
         textPaint.setColor(Color.parseColor("#F5F5F7"));
         textPaint.getTextBounds(time, 0, time.length(), bounds);
         y += bounds.height() + 0.16f * size;
+        begin(c, TIME, tx + textPaint.measureText(time) * 0.5f, y - bounds.height() * 0.5f);
         c.drawText(time, tx, y, textPaint);
+        end(c);
         if (!thumbnail && (showDate || showBattery)) {
             y += 0.34f * size;
             subPaint.setTextSize(0.23f * size);
@@ -674,7 +755,9 @@ public class ClockStyleView extends View {
                 String battery = batteryPercent + "%" + (batteryCharging ? " ⚡" : "");
                 meta = meta.isEmpty() ? battery : meta + "  ·  " + battery;
             }
+            begin(c, DATE, tx + subPaint.measureText(meta) * 0.5f, y - 0.08f * size);
             c.drawText(meta, tx, y, subPaint);
+            end(c);
         }
     }
 
@@ -690,7 +773,9 @@ public class ClockStyleView extends View {
         c.drawRoundRect(rect, half, half, shapePaint);
         if (length > 18f) {
             rect.set(length * 0.2f, -half * 0.42f, length * 0.8f, half * 0.42f);
+            punch(holePaint, true);
             c.drawRoundRect(rect, half * 0.3f, half * 0.3f, holePaint);
+            punch(holePaint, false);
         }
         c.restore();
     }
@@ -734,7 +819,9 @@ public class ClockStyleView extends View {
         textPaint.setStyle(Paint.Style.STROKE);
         textPaint.setStrokeWidth(height * 0.2f);
         textPaint.setColor(Color.BLACK);
+        punch(textPaint, true);
         c.drawText(d, left, base, textPaint);
+        punch(textPaint, false);
         textPaint.setStyle(Paint.Style.FILL_AND_STROKE);
         textPaint.setStrokeWidth(height * 0.11f);
         textPaint.setColor(color);
@@ -747,11 +834,15 @@ public class ClockStyleView extends View {
         float u = Math.min(w, h / 1.15f);
         float cx = w * 0.5f, cy = h * 0.5f - 0.08f * u;
         float height = 0.36f * u;
+        begin(c, TIME, cx, cy);
         bubbleDigit(c, String.valueOf(hour / 10), cx - 0.16f * u, cy - 0.19f * u, height, mainColor());
         bubbleDigit(c, String.valueOf(hour % 10), cx + 0.11f * u, cy - 0.19f * u, height, SOFT_GREY);
         bubbleDigit(c, String.valueOf(min / 10), cx - 0.09f * u, cy + 0.19f * u, height, SOFT_GREY);
         bubbleDigit(c, String.valueOf(min % 10), cx + 0.18f * u, cy + 0.19f * u, height, mainColor());
+        end(c);
+        begin(c, DATE, cx, cy + 0.535f * u);
         label(c, dayLine(true), cx, cy + 0.55f * u, 0.045f * u, SOFT_GREY, Paint.Align.CENTER);
+        end(c);
     }
 
     /** A line from the centre; angle in degrees clockwise from twelve. */
@@ -792,6 +883,7 @@ public class ClockStyleView extends View {
     private void drawChrono(Canvas c, float w, float h, int hour, int min, int sec) {
         float u = Math.min(w, h / 1.1f);
         float r = 0.42f * u, cx = w * 0.5f, cy = h * 0.5f - 0.05f * u;
+        begin(c, DIAL, cx, cy);
         for (int i = 0; i < 60; i++) {
             boolean major = i % 5 == 0;
             spoke(c, cx, cy, i * 6, r * (major ? 0.93f : 0.97f), r, r * (major ? 0.01f : 0.005f),
@@ -802,7 +894,9 @@ public class ClockStyleView extends View {
         ring(c, cx - off, cy, sub, r * 0.004f, 0x55ffffff);
         for (int i = 0; i < 12; i++) spoke(c, cx - off, cy, i * 30, sub * 0.86f, sub, r * 0.006f, 0x99ffffff);
         spoke(c, cx - off, cy, sec * 6, 0, sub * 0.85f, r * 0.008f, Color.WHITE);
+        end(c);
         // Battery on the right.
+        begin(c, BATTERY, cx + off, cy);
         ring(c, cx + off, cy, sub, r * 0.004f, 0x55ffffff);
         if (showBattery) {
             rect.set(cx + off - sub * 0.86f, cy - sub * 0.86f, cx + off + sub * 0.86f, cy + sub * 0.86f);
@@ -812,7 +906,9 @@ public class ClockStyleView extends View {
             c.drawArc(rect, -90, 3.6f * batteryPercent, false, linePaint);
             label(c, batteryPercent + "%", cx + off, cy + sub * 0.12f, sub * 0.32f, Color.WHITE, Paint.Align.CENTER);
         }
+        end(c);
         // Weekday at the bottom, Monday on top.
+        begin(c, DIAL, cx, cy);
         float by = cy + off;
         ring(c, cx, by, sub, r * 0.004f, 0x55ffffff);
         String[] days = {"M", "T", "W", "T", "F", "S", "S"};
@@ -831,13 +927,17 @@ public class ClockStyleView extends View {
         c.drawCircle(cx, cy, r * 0.024f, shapePaint);
         shapePaint.setColor(Color.BLACK);
         c.drawCircle(cx, cy, r * 0.01f, shapePaint);
+        end(c);
+        begin(c, DATE, cx, cy + r * 1.33f);
         label(c, dayLine(false).toUpperCase(Locale.getDefault()), cx, cy + r * 1.36f, r * 0.085f,
                 SOFT_GREY, Paint.Align.CENTER);
+        end(c);
     }
 
     private void drawHalfDial(Canvas c, float w, float h, int hour, int min, int sec) {
         float u = Math.min(w, h / 1.1f);
         float left = (w - u) * 0.5f, cy = h * 0.5f, r = 0.43f * u, cx = left + 1f;
+        begin(c, DIAL, cx + r * 0.5f, cy);
         rect.set(cx - r, cy - r, cx + r, cy + r);
         linePaint.setStyle(Paint.Style.STROKE);
         linePaint.setStrokeWidth(Math.max(1f, u * 0.002f));
@@ -863,10 +963,16 @@ public class ClockStyleView extends View {
         double a = Math.toRadians(sec * 3 - 90);
         c.drawCircle(cx + (float) Math.cos(a) * r * 1.07f, cy + (float) Math.sin(a) * r * 1.07f, u * 0.008f, shapePaint);
 
+        end(c);
+
         float right = left + u * 0.92f;
+        begin(c, TIME, right - u * 0.16f, cy + u * 0.03f);
         label(c, String.format(Locale.US, "%02d", hour), right, cy - u * 0.02f, u * 0.36f, mainColor(), Paint.Align.RIGHT);
         label(c, String.format(Locale.US, "%02d", min), right, cy + u * 0.31f, u * 0.36f, SOFT_GREY, Paint.Align.RIGHT);
+        end(c);
+        begin(c, DATE, right - u * 0.1f, cy + u * 0.4f);
         label(c, dayLine(true).toUpperCase(Locale.getDefault()), right, cy + u * 0.42f, u * 0.035f,
                 SOFT_GREY, Paint.Align.RIGHT);
+        end(c);
     }
 }

@@ -76,4 +76,14 @@
     <string name="icons_title">أيقونات الإشعارات</string>
     <string name="icons_body">اسمح بالوصول للإشعارات علشان أيقونات التطبيقات تظهر على الساعة. الأيقونة بس، من غير الرسالة.</string>
     <string name="overlay_toast">اسمح بـ«الظهور فوق التطبيقات» علشان الساعة تفتح لوحدها</string>
+    <string name="customize">تخصيص العناصر (الحجم · المكان · اللون)</string>
+    <string name="el_time">الوقت</string>
+    <string name="el_date">التاريخ</string>
+    <string name="el_battery">البطارية</string>
+    <string name="el_dial">الساعة العقارب</string>
+    <string name="el_greeting">الترحيب</string>
+    <string name="el_notifications">الإشعارات</string>
+    <string name="edit_size">الحجم</string>
+    <string name="edit_reset">رجّع الأصلي</string>
+    <string name="edit_done">تم</string>
 </resources>

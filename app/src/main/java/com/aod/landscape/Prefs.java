@@ -70,6 +70,39 @@ final class Prefs {
     }
     static void setClockStyle(Context c, int v) { put(c, "clock_style", v < 0 || v >= STYLE_NAMES.length ? 0 : v); }
 
+    // Per-element layout: size and colour belong to the style, position also to the orientation.
+    private static String element(int style, int element) { return "el_" + style + "_" + element; }
+    private static String position(int style, int element, boolean portrait) {
+        return element(style, element) + (portrait ? "_p" : "_l");
+    }
+    static float getElementX(Context c, int style, int element, boolean portrait) {
+        return sp(c).getFloat(position(style, element, portrait) + "x", 0f);
+    }
+    static float getElementY(Context c, int style, int element, boolean portrait) {
+        return sp(c).getFloat(position(style, element, portrait) + "y", 0f);
+    }
+    static void setElementPosition(Context c, int style, int element, boolean portrait, float x, float y) {
+        sp(c).edit().putFloat(position(style, element, portrait) + "x", x)
+                .putFloat(position(style, element, portrait) + "y", y).apply();
+    }
+    static float getElementScale(Context c, int style, int element) {
+        return sp(c).getFloat(element(style, element) + "s", 1f);
+    }
+    static void setElementScale(Context c, int style, int element, float v) {
+        sp(c).edit().putFloat(element(style, element) + "s", v).apply();
+    }
+    /** 0 keeps the style's own colour. */
+    static int getElementColor(Context c, int style, int element) { return sp(c).getInt(element(style, element) + "c", 0); }
+    static void setElementColor(Context c, int style, int element, int v) { put(c, element(style, element) + "c", v); }
+    static void resetElement(Context c, int style, int element) {
+        SharedPreferences.Editor e = sp(c).edit();
+        e.remove(element(style, element) + "s").remove(element(style, element) + "c");
+        for (boolean portrait : new boolean[]{true, false}) {
+            e.remove(position(style, element, portrait) + "x").remove(position(style, element, portrait) + "y");
+        }
+        e.apply();
+    }
+
     static int getColorIndex(Context c) {
         int v = sp(c).getInt("color_index", 0);
         return v < 0 || v >= PALETTE_COLORS.length ? 0 : v;

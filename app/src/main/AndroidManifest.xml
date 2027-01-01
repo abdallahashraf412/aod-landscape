@@ -53,6 +53,11 @@
         android:showOnLockScreen="true"
         android:showWhenLocked="true"
         android:turnScreenOn="true" />
+    <activity
+        android:name=".EditActivity"
+        android:theme="@style/Theme.AodFullscreen"
+        android:exported="false"
+        android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
     <service
         android:name=".AodService"
         android:stopWithTask="false"

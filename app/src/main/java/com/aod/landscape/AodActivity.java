@@ -175,6 +175,7 @@ public class AodActivity extends Activity {
     @Override
     public void onConfigurationChanged(Configuration config) {
         super.onConfigurationChanged(config);
+        clock.post(() -> NotificationPlacement.apply(findViewById(R.id.notificationRow), clock));
         fitControlBar(config);
     }
 
@@ -391,6 +392,8 @@ public class AodActivity extends Activity {
     private void showNotificationIcons() {
         LinearLayout row = findViewById(R.id.notificationRow);
         row.removeAllViews();
+        // After layout, so the screen size is known (also after rotating).
+        clock.post(() -> NotificationPlacement.apply(row, clock));
         float d = getResources().getDisplayMetrics().density;
         for (String app : NotificationIcons.waitingApps()) {
             if (row.getChildCount() == 7) break;
