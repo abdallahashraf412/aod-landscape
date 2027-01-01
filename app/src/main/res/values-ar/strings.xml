@@ -87,4 +87,7 @@
     <string name="edit_reset">رجّع الأصلي</string>
     <string name="edit_done">تم</string>
     <string name="head_new">أشكال جديدة</string>
+    <string name="sec_font">خط الساعة</string>
+    <string name="font_original">الأصلي</string>
+    <string name="edit_centre">وسّط الكل</string>
 </resources>

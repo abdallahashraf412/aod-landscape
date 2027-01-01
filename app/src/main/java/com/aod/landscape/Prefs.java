@@ -10,7 +10,8 @@ final class Prefs {
     static final String[] STYLE_NAMES = {"Classic Minimal", "Cyber Blue", "Ember Orange", "Chrome Silver",
             "Sunset Script", "Electric Script", "Neon Lime", "Coral Amber", "Mint Cyan", "Violet Slate", "Analog Combo",
             "Bubble Stack", "Chronograph", "Half Dial", "Vertical Stack", "Neon Ring", "Flip Cards", "Word Clock",
-            "Dot Matrix", "Poster"};
+            "Dot Matrix", "Poster",
+            "Digital Dial", "Tall Stack", "Left Side"};
     static final int[] PALETTE_COLORS = {Color.parseColor("#90CAF9"), Color.parseColor("#FFFFFF"),
             Color.parseColor("#69F0AE"), Color.parseColor("#FFAB40"), Color.parseColor("#FF8A80"), Color.parseColor("#B0B3B8")};
     static final String[] PALETTE_NAMES = {"Ice Blue", "Pure White", "Emerald", "Amber", "Coral", "Minimal Dim"};
@@ -103,6 +104,9 @@ final class Prefs {
         }
         e.apply();
     }
+
+    static int getFont(Context c) { return sp(c).getInt("clock_font", 0); }
+    static void setFont(Context c, int v) { put(c, "clock_font", v); }
 
     static int getColorIndex(Context c) {
         int v = sp(c).getInt("color_index", 0);

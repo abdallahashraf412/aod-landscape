@@ -42,6 +42,17 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
     }
 
     private int layerCount;
+    /** Where each element's centre was last drawn, before the user's offset; NaN if not drawn. */
+    private final float[] centreX = new float[6], centreY = new float[6];
+    private float boxTop;
+
+    float[] centre(int element) {
+        return Float.isNaN(centreX[element]) ? null : new float[]{centreX[element], centreY[element]};
+    }
+
+    private Typeface face(Typeface original) {
+        return FontCache.pick(getContext(), Prefs.getFont(getContext()), original);
+    }
     private boolean tinted;
 
     private int style;
@@ -111,9 +122,12 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         if (w <= 0 || h <= 0) return;
         // Styles are laid out for a wide box: when upright, draw in a centred one.
         c.save();
+        boxTop = 0f;
+        java.util.Arrays.fill(centreX, Float.NaN);
         if (!thumbnail && h > w && style < 11) {
             float box = w * 0.7f;
-            c.translate(0f, (h - box) * 0.5f);
+            boxTop = (h - box) * 0.5f;
+            c.translate(0f, boxTop);
             h = box;
         }
         long t = System.currentTimeMillis();
@@ -174,8 +188,12 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
             case 17:
             case 18:
             case 19:
+            case 20:
+            case 21:
+            case 22:
                 extra.draw(c, this, style, w, h, cal, now, hour, customColor, accentColor,
-                        showDate, !thumbnail && showBattery, batteryPercent);
+                        showDate, !thumbnail && showBattery, batteryPercent, showSeconds || thumbnail,
+                        Prefs.getFont(getContext()) == 0 ? null : face(null));
                 break;
             default:
                 drawClassic(c, w, h, hour, min, sec);
@@ -192,6 +210,8 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         layerCount = c.getSaveCount();
         c.save();
         if (thumbnail) return;
+        centreX[element] = px;
+        centreY[element] = py + boxTop;
         Context context = getContext();
         boolean portrait = getHeight() > getWidth();
         c.translate(Prefs.getElementX(context, style, element, portrait) * getWidth(),
@@ -342,7 +362,7 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
 
     private void drawClassic(Canvas c, float w, float h, int hour, int min, int sec) {
         String time = String.format(Locale.US, use24Hour ? "%02d:%02d" : "%d:%02d", hour, min);
-        textPaint.setTypeface(FontCache.classicThin());
+        textPaint.setTypeface(face(FontCache.classicThin()));
         textPaint.setTextSkewX(0f);
         textPaint.setShader(null);
         textPaint.setLetterSpacing(-0.03f);
@@ -407,7 +427,7 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
 
     private void drawWide(Canvas c, float w, float h, int hour, int min, int sec, int[] colors, int glow) {
         String time = digits(hour, min, sec);
-        textPaint.setTypeface(FontCache.michroma(getContext()));
+        textPaint.setTypeface(face(FontCache.michroma(getContext())));
         textPaint.setTextSkewX(0f);
         textPaint.setLetterSpacing(0.06f);
         textPaint.setFontFeatureSettings("tnum");
@@ -430,7 +450,7 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
 
     private void drawScript(Canvas c, float w, float h, int hour, int min, int sec, int[] colors, int glow) {
         String time = digits(hour, min, sec);
-        textPaint.setTypeface(FontCache.kaushan(getContext()));
+        textPaint.setTypeface(face(FontCache.kaushan(getContext())));
         textPaint.setTextSkewX(-0.08f);
         textPaint.setLetterSpacing(0.02f);
         textPaint.setFontFeatureSettings("tnum");
@@ -682,7 +702,7 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         float gap = (thumbnail ? 0.38f : 0.42f) * r;
         String time = String.format(Locale.US, "%02d:%02d", hour, min);
         if (showSeconds || thumbnail) time += String.format(Locale.US, ":%02d", sec);
-        textPaint.setTypeface(FontCache.oswald(getContext()));
+        textPaint.setTypeface(face(FontCache.oswald(getContext())));
         textPaint.setTextSkewX(0f);
         textPaint.setShader(null);
         textPaint.setLetterSpacing(0.02f);
@@ -735,7 +755,9 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         linePaint.setStrokeWidth(Math.max(1.2f, 0.018f * r));
         linePaint.setStrokeCap(Paint.Cap.ROUND);
         float cos = (float) Math.cos(secAngle), sin = (float) Math.sin(secAngle);
-        c.drawLine(cx - cos * r * 0.2f, cy - sin * r * 0.2f, cx + cos * r * 0.86f, cy + sin * r * 0.86f, linePaint);
+        if (showSeconds || thumbnail) {
+            c.drawLine(cx - cos * r * 0.2f, cy - sin * r * 0.2f, cx + cos * r * 0.86f, cy + sin * r * 0.86f, linePaint);
+        }
         shapePaint.setShader(null);
         shapePaint.setStyle(Paint.Style.FILL);
         shapePaint.setColor(Color.WHITE);
@@ -818,9 +840,21 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         subPaint.setTextAlign(Paint.Align.CENTER);
     }
 
+    private void timeLabel(Canvas c, String text, float x, float y, float size, int color, Paint.Align align) {
+        subPaint.setTypeface(face(FontCache.oswald(getContext())));
+        subPaint.setFontFeatureSettings(null);
+        subPaint.setTextAlign(align);
+        subPaint.setTextSize(size);
+        float width = subPaint.measureText(text), max = size * 1.35f;
+        if (width > max) subPaint.setTextSize(size * max / width);
+        subPaint.setColor(color);
+        c.drawText(text, x, y, subPaint);
+        subPaint.setTextAlign(Paint.Align.CENTER);
+    }
+
     /** One puffy digit, centred on (x, y), with a black edge so overlapping digits stay apart. */
     private void bubbleDigit(Canvas c, String d, float x, float y, float height, int color) {
-        textPaint.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+        textPaint.setTypeface(face(Typeface.create("sans-serif-black", Typeface.NORMAL)));
         textPaint.setTextSkewX(0f);
         textPaint.setShader(null);
         textPaint.setLetterSpacing(0f);
@@ -907,7 +941,7 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         // Seconds on the left.
         ring(c, cx - off, cy, sub, r * 0.004f, 0x55ffffff);
         for (int i = 0; i < 12; i++) spoke(c, cx - off, cy, i * 30, sub * 0.86f, sub, r * 0.006f, 0x99ffffff);
-        spoke(c, cx - off, cy, sec * 6, 0, sub * 0.85f, r * 0.008f, Color.WHITE);
+        if (showSeconds || thumbnail) spoke(c, cx - off, cy, sec * 6, 0, sub * 0.85f, r * 0.008f, Color.WHITE);
         end(c);
         // Battery on the right.
         begin(c, BATTERY, cx + off, cy);
@@ -975,14 +1009,16 @@ public class ClockStyleView extends View implements ExtraStyles.Layers {
         shapePaint.setStyle(Paint.Style.FILL);
         shapePaint.setColor(Color.WHITE);
         double a = Math.toRadians(sec * 3 - 90);
-        c.drawCircle(cx + (float) Math.cos(a) * r * 1.07f, cy + (float) Math.sin(a) * r * 1.07f, u * 0.008f, shapePaint);
+        if (showSeconds || thumbnail) {
+            c.drawCircle(cx + (float) Math.cos(a) * r * 1.07f, cy + (float) Math.sin(a) * r * 1.07f, u * 0.008f, shapePaint);
+        }
 
         end(c);
 
         float right = left + u * 0.92f;
         begin(c, TIME, right - u * 0.16f, cy + u * 0.03f);
-        label(c, String.format(Locale.US, "%02d", hour), right, cy - u * 0.02f, u * 0.36f, mainColor(), Paint.Align.RIGHT);
-        label(c, String.format(Locale.US, "%02d", min), right, cy + u * 0.31f, u * 0.36f, SOFT_GREY, Paint.Align.RIGHT);
+        timeLabel(c, String.format(Locale.US, "%02d", hour), right, cy - u * 0.02f, u * 0.36f, mainColor(), Paint.Align.RIGHT);
+        timeLabel(c, String.format(Locale.US, "%02d", min), right, cy + u * 0.31f, u * 0.36f, SOFT_GREY, Paint.Align.RIGHT);
         end(c);
         begin(c, DATE, right - u * 0.1f, cy + u * 0.4f);
         label(c, dayLine(true).toUpperCase(Locale.getDefault()), right, cy + u * 0.42f, u * 0.035f,

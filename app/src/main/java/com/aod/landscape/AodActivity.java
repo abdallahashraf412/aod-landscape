@@ -150,6 +150,7 @@ public class AodActivity extends Activity {
         super.onCreate(state);
         EventLog.add(this, "clock created");
         configureWindow();
+        useLowRefreshRate();
         setRequestedOrientation(Prefs.toScreenOrientation(Prefs.getOrientationMode(this)));
         setContentView(R.layout.activity_aod);
         aodRoot = findViewById(R.id.aodRoot);
@@ -293,6 +294,22 @@ public class AodActivity extends Activity {
             p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             getWindow().setAttributes(p);
         }
+    }
+
+    /** A still clock needs no high refresh rate: ask for the panel's slowest one. */
+    private void useLowRefreshRate() {
+        android.view.Display display = getWindowManager().getDefaultDisplay();
+        android.view.Display.Mode current = display.getMode(), best = current;
+        for (android.view.Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() == current.getPhysicalWidth()
+                    && mode.getPhysicalHeight() == current.getPhysicalHeight()
+                    && mode.getRefreshRate() < best.getRefreshRate()) {
+                best = mode;
+            }
+        }
+        WindowManager.LayoutParams p = getWindow().getAttributes();
+        p.preferredDisplayModeId = best.getModeId();
+        getWindow().setAttributes(p);
     }
 
     private void hideSystemBars() {
@@ -464,7 +481,7 @@ public class AodActivity extends Activity {
     }
 
     private boolean needsSecondTick() {
-        return Prefs.isShowSeconds(this) || Prefs.getClockStyle(this) == 10 || Prefs.getClockStyle(this) >= 12;
+        return Prefs.isShowSeconds(this);
     }
 
     private void restartTicker() {

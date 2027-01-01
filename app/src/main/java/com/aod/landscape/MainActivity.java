@@ -110,6 +110,7 @@ public class MainActivity extends Activity {
         bindViews();
         buildStylePicker();
         buildColorSwatches();
+        buildFontPicker();
         setupAppearance();
         setupListeners();
         loadStateToUi();
@@ -365,6 +366,36 @@ public class MainActivity extends Activity {
         updatePermissionStatus();
     }
 
+    private void buildFontPicker() {
+        LinearLayout row = findViewById(R.id.fontRow);
+        row.removeAllViews();
+        float d = density();
+        int selected = Prefs.getFont(this);
+        for (int i = 0; i < FontCache.COUNT; i++) {
+            final int index = i;
+            TextView t = new TextView(this);
+            t.setText(i == 0 ? getString(R.string.font_original) : "12");
+            t.setTextSize(i == 0 ? 13f : 24f);
+            t.setTypeface(FontCache.pick(this, i, android.graphics.Typeface.DEFAULT));
+            t.setGravity(Gravity.CENTER);
+            t.setTextColor(0xffffffff);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setCornerRadius(14f * d);
+            bg.setColor(0xff000000);
+            bg.setStroke(Math.round((i == selected ? 2.5f : 1) * d),
+                    i == selected ? getColor(R.color.accent_default) : 0x33888899);
+            t.setBackground(bg);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(Math.round(76 * d), Math.round(52 * d));
+            p.setMarginEnd(Math.round(8 * d));
+            row.addView(t, p);
+            t.setOnClickListener(v -> {
+                Prefs.setFont(this, index);
+                buildFontPicker();
+                applyPreview();
+            });
+        }
+    }
+
     private void applyGlass(View v) {
         if ("glass".equals(v.getTag())) v.setBackground(new GlassDrawable(this, 24));
         else if ("glass_pill".equals(v.getTag())) v.setBackground(new GlassDrawable(this, 20));
@@ -467,7 +498,7 @@ public class MainActivity extends Activity {
         addHeader(getString(R.string.head_dial));
         addRows(new int[]{11, 12, 13});
         addHeader(getString(R.string.head_new));
-        addRows(new int[]{14, 15, 16, 17, 18, 19});
+        addRows(new int[]{20, 21, 22, 14, 15, 16, 17, 18, 19});
         updateStyleSelection();
     }
 

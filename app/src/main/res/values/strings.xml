@@ -89,4 +89,7 @@
     <string name="edit_reset">Reset</string>
     <string name="edit_done">Done</string>
     <string name="head_new">New Styles</string>
+    <string name="sec_font">Clock font</string>
+    <string name="font_original">Original</string>
+    <string name="edit_centre">Center all</string>
 </resources>

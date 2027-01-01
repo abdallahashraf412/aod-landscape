@@ -33,6 +33,75 @@ public class EditActivity extends Activity {
     private SeekBar size;
     private int style, selected;
     private float downX, downY, startX, startY;
+    private Guides guides;
+
+    /** Centre lines and thirds while dragging; the line an element snaps to lights up. */
+    private static final class Guides extends View {
+        private final android.graphics.Paint paint = new android.graphics.Paint();
+        float snapX = -1, snapY = -1;
+
+        Guides(Context c) {
+            super(c);
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas c) {
+            float w = getWidth(), h = getHeight(), d = getResources().getDisplayMetrics().density;
+            paint.setStrokeWidth(d);
+            paint.setColor(0x22ffffff);
+            for (int i = 1; i < 3; i++) {
+                c.drawLine(w * i / 3, 0, w * i / 3, h, paint);
+                c.drawLine(0, h * i / 3, w, h * i / 3, paint);
+            }
+            paint.setColor(0x66ffffff);
+            c.drawLine(w / 2, 0, w / 2, h, paint);
+            c.drawLine(0, h / 2, w, h / 2, paint);
+            paint.setStrokeWidth(2 * d);
+            paint.setColor(0xff22d3ee);
+            if (snapX >= 0) c.drawLine(snapX, 0, snapX, h, paint);
+            if (snapY >= 0) c.drawLine(0, snapY, w, snapY, paint);
+        }
+    }
+
+    /** Centre of an element before the user's offset, in screen pixels. */
+    private float[] base(int element) {
+        if (element != ClockStyleView.NOTIFICATIONS) return clock.centre(element);
+        return new float[]{icons.getLeft() + icons.getWidth() / 2f, icons.getTop() + icons.getHeight() / 2f};
+    }
+
+    /** The nearest guide within reach: the screen's middle or another element's centre; else -1. */
+    private float snap(float value, int axis, boolean portrait) {
+        float extent = axis == 0 ? clock.getWidth() : clock.getHeight();
+        float best = -1, reach = dp(10);
+        if (Math.abs(value - extent / 2) < reach) {
+            best = extent / 2;
+            reach = Math.abs(value - best);
+        }
+        for (int element : ClockStyleView.elements(style)) {
+            float[] b = element == selected ? null : base(element);
+            if (b == null) continue;
+            float offset = axis == 0 ? Prefs.getElementX(this, style, element, portrait)
+                    : Prefs.getElementY(this, style, element, portrait);
+            float other = b[axis] + offset * extent;
+            if (Math.abs(value - other) < reach) {
+                best = other;
+                reach = Math.abs(value - other);
+            }
+        }
+        return best;
+    }
+
+    /** Put every element on the vertical middle line, keeping its height. */
+    private void centreAll() {
+        boolean portrait = clock.getHeight() > clock.getWidth();
+        for (int element : ClockStyleView.elements(style)) {
+            float[] b = base(element);
+            if (b == null) continue;
+            Prefs.setElementPosition(this, style, element, portrait, (clock.getWidth() / 2f - b[0]) / clock.getWidth(),
+                    Prefs.getElementY(this, style, element, portrait));
+        }
+        redraw();
+    }
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -104,6 +173,10 @@ public class EditActivity extends Activity {
         ip.bottomMargin = dp(48);
         root.addView(icons, ip);
 
+        guides = new Guides(this);
+        guides.setVisibility(View.INVISIBLE);
+        root.addView(guides, new FrameLayout.LayoutParams(-1, -1));
+
         // Catches drags on the whole screen.
         View touch = new View(this);
         touch.setOnTouchListener((v, e) -> drag(e));
@@ -158,6 +231,7 @@ public class EditActivity extends Activity {
             Prefs.resetElement(this, style, selected);
             refresh();
         }));
+        buttons.addView(button(R.string.edit_centre, false, v -> centreAll()));
         buttons.addView(button(R.string.edit_done, true, v -> finish()));
         panel.addView(buttons);
 
@@ -208,14 +282,28 @@ public class EditActivity extends Activity {
             startY = Prefs.getElementY(this, style, selected, portrait);
             // Get the panel out of the way while moving.
             panel.setAlpha(0.15f);
+            guides.snapX = guides.snapY = -1;
+            guides.setVisibility(View.VISIBLE);
+            guides.invalidate();
         } else if (e.getAction() == MotionEvent.ACTION_MOVE) {
             float x = startX + (e.getX() - downX) / Math.max(1, clock.getWidth());
             float y = startY + (e.getY() - downY) / Math.max(1, clock.getHeight());
+            float[] b = base(selected);
+            if (b != null) {
+                float sx = snap(b[0] + x * clock.getWidth(), 0, portrait);
+                float sy = snap(b[1] + y * clock.getHeight(), 1, portrait);
+                if (sx >= 0) x = (sx - b[0]) / clock.getWidth();
+                if (sy >= 0) y = (sy - b[1]) / clock.getHeight();
+                guides.snapX = sx;
+                guides.snapY = sy;
+                guides.invalidate();
+            }
             Prefs.setElementPosition(this, style, selected, portrait,
                     Math.max(-0.7f, Math.min(0.7f, x)), Math.max(-0.9f, Math.min(0.9f, y)));
             redraw();
         } else {
             panel.setAlpha(1f);
+            guides.setVisibility(View.INVISIBLE);
         }
         return true;
     }

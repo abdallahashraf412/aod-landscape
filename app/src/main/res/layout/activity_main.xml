@@ -192,6 +192,19 @@
         android:paddingStart="12dp"
         android:paddingEnd="12dp" />
     <TextView
+        android:text="@string/sec_font"
+        style="@style/SectionLabel" />
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none">
+      <LinearLayout
+          android:id="@+id/fontRow"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:orientation="horizontal" />
+    </HorizontalScrollView>
+    <TextView
         android:id="@+id/btnCustomize"
         android:tag="glass"
         android:layout_width="match_parent"

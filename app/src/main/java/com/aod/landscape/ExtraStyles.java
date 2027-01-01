@@ -36,11 +36,12 @@ final class ExtraStyles {
     private Canvas c;
     private Layers layers;
     private float w, h;
-    private boolean custom, showDate, showBattery;
+    private boolean custom, showDate, showBattery, seconds;
+    private Typeface picked;
     private int accent, battery;
 
     void draw(Canvas canvas, Layers layers, int style, float w, float h, Calendar cal, Date now, int hour,
-              boolean custom, int accent, boolean showDate, boolean showBattery, int battery) {
+              boolean custom, int accent, boolean showDate, boolean showBattery, int battery, boolean seconds, Typeface picked) {
         this.c = canvas;
         this.layers = layers;
         this.w = w;
@@ -50,6 +51,8 @@ final class ExtraStyles {
         this.showDate = showDate;
         this.showBattery = showBattery;
         this.battery = battery;
+        this.seconds = seconds;
+        this.picked = picked;
         int min = cal.get(Calendar.MINUTE);
         String hh = String.format(Locale.US, "%02d", hour);
         String mm = String.format(Locale.US, "%02d", min);
@@ -71,11 +74,84 @@ final class ExtraStyles {
             case 18:
                 dots(hh + mm, date);
                 break;
+            case 20:
+                digitalDial(hh + ":" + mm, date);
+                break;
+            case 21:
+                tallStack(hh, mm, date);
+                break;
+            case 22:
+                leftSide(hh + ":" + mm, date);
+                break;
             default:
                 poster(hh + ":" + mm, new SimpleDateFormat("EEEE", Locale.getDefault()).format(now)
                         .toUpperCase(Locale.getDefault()), date);
                 break;
         }
+    }
+
+    private Typeface face(Typeface original) {
+        return picked == null ? original : picked;
+    }
+
+    private float widthOf(String s, float size, Typeface face) {
+        paint.setTypeface(face);
+        paint.setTextSize(size);
+        return paint.measureText(s);
+    }
+
+    /** Battery icon with the level beside it, centred on x. */
+    private void cell(float x, float y, float size) {
+        if (!showBattery) return;
+        String s = battery + "%";
+        Typeface f = FontCache.condensed();
+        float icon = size * 1.4f, gap = size * 0.35f, left = x - (icon + gap + widthOf(s, size, f)) / 2;
+        layers.begin(c, ClockStyleView.BATTERY, x, y - size * 0.35f);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0x44ffffff);
+        rect.set(left, y - size * 0.72f, left + icon, y);
+        c.drawRoundRect(rect, size * 0.14f, size * 0.14f, paint);
+        paint.setColor(0xffe5e7eb);
+        rect.right = left + icon * battery / 100f;
+        c.drawRoundRect(rect, size * 0.14f, size * 0.14f, paint);
+        text(s, left + icon + gap + widthOf(s, size, f) / 2, y, size, GREY, f);
+        layers.end(c);
+    }
+
+    private void digitalDial(String time, String date) {
+        float u = Math.min(w, h * 1.5f), cx = w / 2, cy = h / 2;
+        layers.begin(c, ClockStyleView.TIME, cx, cy - u * 0.06f);
+        fitted(time, cx, cy + u * 0.02f, u * 0.27f, u * 0.8f, tone(0xffffffff), face(FontCache.condensed()));
+        layers.end(c);
+        date(date, cx, cy + u * 0.11f, u * 0.052f);
+        cell(cx, cy + u * 0.19f, u * 0.048f);
+    }
+
+    private void tallStack(String hh, String mm, String date) {
+        float u = Math.min(w, h / 1.3f), cx = w / 2, cy = h / 2;
+        Typeface f = face(FontCache.condensed());
+        layers.begin(c, ClockStyleView.TIME, cx, cy - u * 0.08f);
+        fitted(hh, cx, cy - u * 0.10f, u * 0.40f, u * 0.8f, tone(0xffffffff), f);
+        fitted(mm, cx, cy + u * 0.26f, u * 0.40f, u * 0.8f, tone(0xffffffff), f);
+        layers.end(c);
+        date(date, cx, cy + u * 0.40f, u * 0.055f);
+        cell(cx, cy + u * 0.50f, u * 0.05f);
+    }
+
+    private void leftSide(String time, String date) {
+        float u = Math.min(w, h * 1.5f), cy = h / 2, left = w * 0.08f, size = u * 0.23f;
+        Typeface f = face(FontCache.condensed());
+        float width = widthOf(time, size, f);
+        if (width > w * 0.84f) {
+            size *= w * 0.84f / width;
+            width = w * 0.84f;
+        }
+        layers.begin(c, ClockStyleView.TIME, left + width / 2, cy - u * 0.06f);
+        text(time, left + width / 2, cy, size, tone(0xffffffff), f);
+        layers.end(c);
+        float small = u * 0.05f;
+        date(date, left + widthOf(date, small, FontCache.condensed()) / 2, cy + u * 0.09f, small);
+        cell(left + (small * 1.75f + widthOf(battery + "%", small, FontCache.condensed())) / 2, cy + u * 0.17f, small);
     }
 
     private int tone(int original) {
@@ -129,8 +205,8 @@ final class ExtraStyles {
     private void stacked(String hh, String mm, String date) {
         float u = Math.min(w, h / 1.35f), cx = w / 2, cy = h / 2;
         layers.begin(c, ClockStyleView.TIME, cx, cy);
-        text(hh, cx, cy - u * 0.05f, u * 0.52f, tone(0xffffffff), FontCache.classicThin());
-        text(mm, cx, cy + u * 0.40f, u * 0.52f, tone(0xff60a5fa), FontCache.classicThin());
+        fitted(hh, cx, cy - u * 0.05f, u * 0.52f, u * 0.9f, tone(0xffffffff), face(FontCache.classicThin()));
+        fitted(mm, cx, cy + u * 0.40f, u * 0.52f, u * 0.9f, tone(0xff60a5fa), face(FontCache.classicThin()));
         layers.end(c);
         date(date, cx, cy - u * 0.52f, u * 0.06f);
         percent(cx, cy + u * 0.56f, u * 0.05f);
@@ -150,10 +226,10 @@ final class ExtraStyles {
         double a = Math.toRadians(sec * 6 - 90);
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0xffffffff);
-        c.drawCircle(cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, u * 0.018f, paint);
+        if (seconds) c.drawCircle(cx + (float) Math.cos(a) * r, cy + (float) Math.sin(a) * r, u * 0.018f, paint);
         layers.end(c);
         layers.begin(c, ClockStyleView.TIME, cx, cy);
-        fitted(time, cx, cy + u * 0.065f, u * 0.19f, r * 1.6f, 0xffffffff, FontCache.condensed());
+        fitted(time, cx, cy + u * 0.065f, u * 0.19f, r * 1.6f, 0xffffffff, face(FontCache.condensed()));
         layers.end(c);
         date(date, cx, cy - u * 0.11f, u * 0.048f);
         percent(cx, cy + u * 0.18f, u * 0.048f);
@@ -175,7 +251,7 @@ final class ExtraStyles {
         paint.setColor(0xff1c1c22);
         rect.set(x - cw / 2, y - ch / 2, x + cw / 2, y + ch / 2);
         c.drawRoundRect(rect, cw * 0.1f, cw * 0.1f, paint);
-        fitted(s, x, y + ch * 0.25f, ch * 0.68f, cw * 0.82f, tone(0xfff5f5f7), FontCache.condensed());
+        fitted(s, x, y + ch * 0.25f, ch * 0.68f, cw * 0.82f, tone(0xfff5f5f7), face(FontCache.condensed()));
         paint.setStyle(Paint.Style.STROKE);
         paint.setStrokeWidth(Math.max(2f, ch * 0.014f));
         paint.setColor(0xff000000);
@@ -188,11 +264,11 @@ final class ExtraStyles {
         String second = min == 0 ? "o'clock" : min < 20 ? (min < 10 ? "oh " : "") + ONES[min] : TENS[min / 10];
         String third = min >= 20 && min % 10 != 0 ? ONES[min % 10] : "";
         float size = u * 0.17f, top = third.isEmpty() ? cy - u * 0.04f : cy - u * 0.12f;
-        Typeface bold = Typeface.create("sans-serif", Typeface.BOLD);
+        Typeface bold = face(Typeface.create("sans-serif", Typeface.BOLD));
         layers.begin(c, ClockStyleView.TIME, cx, cy);
         fitted(first, cx, top, size, w * 0.9f, tone(0xffff8a80), bold);
-        fitted(second, cx, top + size * 1.05f, size, w * 0.9f, 0xfff5f5f7, FontCache.classicThin());
-        if (!third.isEmpty()) fitted(third, cx, top + size * 2.1f, size, w * 0.9f, 0xfff5f5f7, FontCache.classicThin());
+        fitted(second, cx, top + size * 1.05f, size, w * 0.9f, 0xfff5f5f7, face(FontCache.classicThin()));
+        if (!third.isEmpty()) fitted(third, cx, top + size * 2.1f, size, w * 0.9f, 0xfff5f5f7, face(FontCache.classicThin()));
         layers.end(c);
         date(date, cx, cy - u * 0.36f, u * 0.045f);
         percent(cx, cy + u * 0.42f, u * 0.045f);
@@ -235,7 +311,7 @@ final class ExtraStyles {
         layers.end(c);
         layers.begin(c, ClockStyleView.TIME, cx, cy + u * 0.06f);
         fitted(time, cx, cy + u * 0.15f, u * 0.24f, u * 0.88f, 0xffffffff,
-                Typeface.create("sans-serif-black", Typeface.NORMAL));
+                face(Typeface.create("sans-serif-black", Typeface.NORMAL)));
         layers.end(c);
         date(new SimpleDateFormat("d MMMM", Locale.getDefault()).format(new Date()), cx, cy + u * 0.24f, u * 0.045f);
         bar(cx, cy + u * 0.30f, u * 0.40f, u * 0.012f, tone(0xffa78bfa));
