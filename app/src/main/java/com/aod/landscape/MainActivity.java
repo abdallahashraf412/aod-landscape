@@ -466,6 +466,8 @@ public class MainActivity extends Activity {
         addRows(new int[]{10, 0});
         addHeader(getString(R.string.head_dial));
         addRows(new int[]{11, 12, 13});
+        addHeader(getString(R.string.head_new));
+        addRows(new int[]{14, 15, 16, 17, 18, 19});
         updateStyleSelection();
     }
 

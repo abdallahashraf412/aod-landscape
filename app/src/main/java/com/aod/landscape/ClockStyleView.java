@@ -22,7 +22,9 @@ import java.util.Date;
 import java.util.Locale;
 
 /** Draws all eleven clock faces. Styles: 0 classic, 1-3 wide, 4-6 script, 7-9 blocks, 10 analog. */
-public class ClockStyleView extends View {
+public class ClockStyleView extends View implements ExtraStyles.Layers {
+    private final ExtraStyles extra = new ExtraStyles();
+
     private static final int WHITE_RGB = 255;
 
     /** Parts of a clock face that can be moved, resized and recoloured one by one. */
@@ -34,6 +36,7 @@ public class ClockStyleView extends View {
             case 11: return new int[]{TIME, DATE, NOTIFICATIONS};
             case 12: return new int[]{DIAL, BATTERY, DATE, NOTIFICATIONS};
             case 13: return new int[]{TIME, DIAL, DATE, NOTIFICATIONS};
+            case 15: return new int[]{TIME, DATE, BATTERY, DIAL, NOTIFICATIONS};
             default: return new int[]{TIME, DATE, BATTERY, NOTIFICATIONS};
         }
     }
@@ -165,6 +168,15 @@ public class ClockStyleView extends View {
             case 13:
                 drawHalfDial(c, w, h, hour, min, sec);
                 break;
+            case 14:
+            case 15:
+            case 16:
+            case 17:
+            case 18:
+            case 19:
+                extra.draw(c, this, style, w, h, cal, now, hour, customColor, accentColor,
+                        showDate, !thumbnail && showBattery, batteryPercent);
+                break;
             default:
                 drawClassic(c, w, h, hour, min, sec);
                 break;
@@ -175,7 +187,8 @@ public class ClockStyleView extends View {
     // ---- per-element placement ----
 
     /** Apply the user's offset, size and colour to what is drawn until end(); (px, py) is the element's centre. */
-    private void begin(Canvas c, int element, float px, float py) {
+    @Override
+    public void begin(Canvas c, int element, float px, float py) {
         layerCount = c.getSaveCount();
         c.save();
         if (thumbnail) return;
@@ -193,7 +206,8 @@ public class ClockStyleView extends View {
         tinted = true;
     }
 
-    private void end(Canvas c) {
+    @Override
+    public void end(Canvas c) {
         c.restoreToCount(layerCount);
         tinted = false;
     }
