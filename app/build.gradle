@@ -14,6 +14,14 @@ android {
 
     // Personal sideload key: keep it out of public repos.
     signingConfigs {
+        // The key CI keeps between builds. Named explicitly: left alone, the plugin may look
+        // somewhere else and make a new key every build.
+        ci {
+            storeFile file("${System.getProperty('user.home')}/.android/debug.keystore")
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
         sideload {
             storeFile file('sideload.keystore')
             storePassword 'aodlandscape'
@@ -24,8 +32,8 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            // Without the private key (not committed), sign with the debug key.
-            signingConfig file('sideload.keystore').exists() ? signingConfigs.sideload : signingConfigs.debug
+            // Without the private key (not committed), sign with the key CI keeps.
+            signingConfig file('sideload.keystore').exists() ? signingConfigs.sideload : signingConfigs.ci
         }
     }
     compileOptions {

@@ -24,6 +24,12 @@ jobs:
           test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore \
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+      # A permanent key, if the repository has one as a secret (the cache above can expire).
+      - name: Use the private signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.SIDELOAD_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/sideload.keystore; fi
       - run: gradle assembleRelease --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
@@ -37,5 +43,5 @@ jobs:
           version=$(sed -n "s/.*versionName '\(.*\)'.*/\1/p" app/build.gradle)
           if ! gh release view "v$version" >/dev/null 2>&1; then
             cp app/build/outputs/apk/release/*.apk "td-aod-$version.apk"
-            gh release create "v$version" "td-aod-$version.apk" --target "$GITHUB_SHA" --title "TD AOD $version" --notes "Debug-signed test build. Uninstall any older version first." --latest
+            gh release create "v$version" "td-aod-$version.apk" --target "$GITHUB_SHA" --title "TD AOD $version" --notes "Test build." --latest
           fi
