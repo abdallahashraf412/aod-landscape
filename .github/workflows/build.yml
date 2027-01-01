@@ -31,6 +31,10 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_B64" ]; then echo "$KEYSTORE_B64" | base64 -d > app/sideload.keystore; fi
       - run: gradle assembleRelease --no-daemon --stacktrace
+      # The fingerprint must stay the same, or phones refuse to install over the old version.
+      - name: Show signing certificate
+        run: |
+          "$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs app/build/outputs/apk/release/*.apk
       - uses: actions/upload-artifact@v4
         with:
           name: aod-landscape-apk
